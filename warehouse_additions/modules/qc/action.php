@@ -77,6 +77,15 @@ switch ($action) {
                 // silently reset unknown codes
                 $rejectionReasonCode = '';
             }
+            $rejectionRouting = trim($row['rejection_routing'] ?? '');
+            $validRoutings = ['RSS','IN_HOUSE',''];
+            if ($failedQty > 0 && $rejectionRouting === '') {
+                setFlash('error', 'Rejection routing (subcon/in-house) is required for items with failed quantities.');
+                redirect('/modules/qc/form.php?grn_id=' . $grnId);
+            }
+            if (!in_array($rejectionRouting, $validRoutings, true)) {
+                $rejectionRouting = null;
+            }
         }
 
         try {
@@ -89,13 +98,13 @@ switch ($action) {
                     inspected_qty, passed_qty, failed_qty,
                     qc_notes, inspected_by, status,
                     disposition, change_slip_no, change_slip_date,
-                    rejection_reason_code)
+                    rejection_reason_code, rejection_routing)
                  VALUES
                    (:grn_id, :grn_item_id, :item_id, :inspection_date,
                     :inspected_qty, :passed_qty, :failed_qty,
                     :qc_notes, :inspected_by, :status,
                     :disposition, :change_slip_no, :change_slip_date,
-                    :rejection_reason_code)
+                    :rejection_reason_code, :rejection_routing)
                  ON DUPLICATE KEY UPDATE
                    grn_id               = VALUES(grn_id),
                    item_id              = VALUES(item_id),
@@ -109,7 +118,8 @@ switch ($action) {
                    disposition          = VALUES(disposition),
                    change_slip_no       = VALUES(change_slip_no),
                    change_slip_date     = VALUES(change_slip_date),
-                   rejection_reason_code = VALUES(rejection_reason_code)"
+                   rejection_reason_code = VALUES(rejection_reason_code),
+                   rejection_routing    = VALUES(rejection_routing)"
             );
 
             foreach ($rawItems as $row) {
@@ -156,6 +166,11 @@ switch ($action) {
                     ? (trim($row['rejection_reason_code'] ?? '') ?: null)
                     : null;
 
+                $rawRouting = trim($row['rejection_routing'] ?? '');
+                $rejectionRouting = ($failedQty > 0 && in_array($rawRouting, ['RSS','IN_HOUSE'], true))
+                    ? $rawRouting
+                    : null;
+
                 $stUpsert->execute([
                     'grn_id'               => $grnId,
                     'grn_item_id'          => $grnItemId,
@@ -171,6 +186,7 @@ switch ($action) {
                     'change_slip_no'       => $changeSlipNo,
                     'change_slip_date'     => $changeSlipDate,
                     'rejection_reason_code' => $rejectionReasonCode,
+                    'rejection_routing'    => $rejectionRouting,
                 ]);
             }
 

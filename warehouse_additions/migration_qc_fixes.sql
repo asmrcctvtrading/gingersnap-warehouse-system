@@ -17,4 +17,7 @@ DELIMITER ;
 CALL _AddCol('qc_inspection', 'rejection_reason_code',
     "VARCHAR(50) NULL AFTER `change_slip_date`");
 
+CALL _AddCol('qc_inspection', 'rejection_routing',
+    "ENUM('RSS','IN_HOUSE') NULL AFTER `rejection_reason_code`");
+
 DROP PROCEDURE IF EXISTS _AddCol;

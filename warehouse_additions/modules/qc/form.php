@@ -73,7 +73,8 @@ $stItems = $db->prepare(
        COALESCE(qi.disposition,     'PENDING') AS qc_disposition,
        qi.change_slip_no                       AS qc_change_slip_no,
        qi.change_slip_date                     AS qc_change_slip_date,
-       COALESCE(qi.rejection_reason_code, '')  AS rejection_reason_code
+       COALESCE(qi.rejection_reason_code, '')  AS rejection_reason_code,
+       COALESCE(qi.rejection_routing, '')     AS rejection_routing
      FROM grn_items gi
      LEFT JOIN qc_inspection qi ON qi.grn_item_id = gi.grn_item_id
      WHERE gi.grn_id = ?
@@ -246,6 +247,7 @@ if ($flash):
                         <th style="min-width:170px">Disposition</th>
                         <th style="min-width:260px">Change Slip</th>
                         <th style="min-width:200px">Rejection Reason</th>
+                        <th style="min-width:160px">Routing</th>
                         <th style="min-width:180px">Notes</th>
                     </tr>
                 </thead>
@@ -342,6 +344,21 @@ if ($flash):
                         </select>
                     </td>
                     <td>
+                        <select name="items[<?= $i ?>][rejection_routing]"
+                                class="form-select form-select-sm rejection-routing-select"
+                                <?= (int)$item['qc_failed'] === 0 ? 'disabled' : '' ?>>
+                            <option value="">— Choose —</option>
+                            <option value="RSS"
+                                <?= ($item['rejection_routing'] ?? '') === 'RSS' ? 'selected' : '' ?>>
+                                Return to Subcon
+                            </option>
+                            <option value="IN_HOUSE"
+                                <?= ($item['rejection_routing'] ?? '') === 'IN_HOUSE' ? 'selected' : '' ?>>
+                                In-House Repair
+                            </option>
+                        </select>
+                    </td>
+                    <td>
                         <input type="text"
                                name="items[<?= $i ?>][qc_notes]"
                                class="form-control form-control-sm"
@@ -411,6 +428,12 @@ if ($flash):
             if (reasonSelect) {
                 reasonSelect.disabled = (failedInput.value === '0' || failedInput.value === '');
                 if (reasonSelect.disabled) reasonSelect.value = '';
+            }
+
+            var routingSelect = row.querySelector('.rejection-routing-select');
+            if (routingSelect) {
+                routingSelect.disabled = (failedInput.value === '0' || failedInput.value === '');
+                if (routingSelect.disabled) routingSelect.value = '';
             }
         }
 
