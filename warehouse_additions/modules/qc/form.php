@@ -72,7 +72,8 @@ $stItems = $db->prepare(
        qi.status                               AS qc_status,
        COALESCE(qi.disposition,     'PENDING') AS qc_disposition,
        qi.change_slip_no                       AS qc_change_slip_no,
-       qi.change_slip_date                     AS qc_change_slip_date
+       qi.change_slip_date                     AS qc_change_slip_date,
+       COALESCE(qi.rejection_reason_code, '')  AS rejection_reason_code
      FROM grn_items gi
      LEFT JOIN qc_inspection qi ON qi.grn_item_id = gi.grn_item_id
      WHERE gi.grn_id = ?
@@ -244,6 +245,7 @@ if ($flash):
                         <th class="text-end" style="min-width:100px">Failed Qty</th>
                         <th style="min-width:170px">Disposition</th>
                         <th style="min-width:260px">Change Slip</th>
+                        <th style="min-width:200px">Rejection Reason</th>
                         <th style="min-width:180px">Notes</th>
                     </tr>
                 </thead>
@@ -327,6 +329,19 @@ if ($flash):
                         </div>
                     </td>
                     <td>
+                        <select name="items[<?= $i ?>][rejection_reason_code]"
+                                class="form-select form-select-sm rejection-reason-select"
+                                <?= (int)$item['qc_failed'] === 0 ? 'disabled' : '' ?>>
+                            <option value="">— None —</option>
+                            <?php foreach (['WASHING','EMBROIDERY','PRINTING','BUTTONS','PRESSING'] as $rr): ?>
+                            <option value="<?= $rr ?>"
+                                <?= ($item['rejection_reason_code'] ?? '') === $rr ? 'selected' : '' ?>>
+                                <?= ucfirst(strtolower($rr)) ?>
+                            </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </td>
+                    <td>
                         <input type="text"
                                name="items[<?= $i ?>][qc_notes]"
                                class="form-control form-control-sm"
@@ -391,6 +406,12 @@ if ($flash):
             }
             failedInput.value = Math.max(0, qtyReceived - passed);
             updateDisposition();
+
+            var reasonSelect = row.querySelector('.rejection-reason-select');
+            if (reasonSelect) {
+                reasonSelect.disabled = (failedInput.value === '0' || failedInput.value === '');
+                if (reasonSelect.disabled) reasonSelect.value = '';
+            }
         }
 
         recalcFailed();

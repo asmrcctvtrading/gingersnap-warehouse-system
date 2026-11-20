@@ -67,6 +67,16 @@ switch ($action) {
                 setFlash('error', 'Change Slip No is required for items with In-House Repair disposition.');
                 redirect('/modules/qc/form.php?grn_id=' . $grnId);
             }
+            $rejectionReasonCode = trim($row['rejection_reason_code'] ?? '');
+            $validReasons = ['WASHING','EMBROIDERY','PRINTING','BUTTONS','PRESSING',''];
+            if ($failedQty > 0 && $rejectionReasonCode === '') {
+                setFlash('error', 'Rejection reason is required for items with failed quantities.');
+                redirect('/modules/qc/form.php?grn_id=' . $grnId);
+            }
+            if (!in_array($rejectionReasonCode, $validReasons, true)) {
+                // silently reset unknown codes
+                $rejectionReasonCode = '';
+            }
         }
 
         try {
@@ -78,25 +88,28 @@ switch ($action) {
                    (grn_id, grn_item_id, item_id, inspection_date,
                     inspected_qty, passed_qty, failed_qty,
                     qc_notes, inspected_by, status,
-                    disposition, change_slip_no, change_slip_date)
+                    disposition, change_slip_no, change_slip_date,
+                    rejection_reason_code)
                  VALUES
                    (:grn_id, :grn_item_id, :item_id, :inspection_date,
                     :inspected_qty, :passed_qty, :failed_qty,
                     :qc_notes, :inspected_by, :status,
-                    :disposition, :change_slip_no, :change_slip_date)
+                    :disposition, :change_slip_no, :change_slip_date,
+                    :rejection_reason_code)
                  ON DUPLICATE KEY UPDATE
-                   grn_id          = VALUES(grn_id),
-                   item_id         = VALUES(item_id),
-                   inspection_date = VALUES(inspection_date),
-                   inspected_qty   = VALUES(inspected_qty),
-                   passed_qty      = VALUES(passed_qty),
-                   failed_qty      = VALUES(failed_qty),
-                   qc_notes        = VALUES(qc_notes),
-                   inspected_by    = VALUES(inspected_by),
-                   status          = VALUES(status),
-                   disposition     = VALUES(disposition),
-                   change_slip_no  = VALUES(change_slip_no),
-                   change_slip_date = VALUES(change_slip_date)"
+                   grn_id               = VALUES(grn_id),
+                   item_id              = VALUES(item_id),
+                   inspection_date      = VALUES(inspection_date),
+                   inspected_qty        = VALUES(inspected_qty),
+                   passed_qty           = VALUES(passed_qty),
+                   failed_qty           = VALUES(failed_qty),
+                   qc_notes             = VALUES(qc_notes),
+                   inspected_by         = VALUES(inspected_by),
+                   status               = VALUES(status),
+                   disposition          = VALUES(disposition),
+                   change_slip_no       = VALUES(change_slip_no),
+                   change_slip_date     = VALUES(change_slip_date),
+                   rejection_reason_code = VALUES(rejection_reason_code)"
             );
 
             foreach ($rawItems as $row) {
@@ -139,20 +152,25 @@ switch ($action) {
                     $changeSlipDate = null;
                 }
 
+                $rejectionReasonCode = ($failedQty > 0)
+                    ? (trim($row['rejection_reason_code'] ?? '') ?: null)
+                    : null;
+
                 $stUpsert->execute([
-                    'grn_id'           => $grnId,
-                    'grn_item_id'      => $grnItemId,
-                    'item_id'          => $itemId,
-                    'inspection_date'  => $inspectionDate,
-                    'inspected_qty'    => $inspectedQty,
-                    'passed_qty'       => $passedQty,
-                    'failed_qty'       => $failedQty,
-                    'qc_notes'         => $qcNotes,
-                    'inspected_by'     => $userId,
-                    'status'           => $itemStatus,
-                    'disposition'      => $disposition,
-                    'change_slip_no'   => $changeSlipNo,
-                    'change_slip_date' => $changeSlipDate,
+                    'grn_id'               => $grnId,
+                    'grn_item_id'          => $grnItemId,
+                    'item_id'              => $itemId,
+                    'inspection_date'      => $inspectionDate,
+                    'inspected_qty'        => $inspectedQty,
+                    'passed_qty'           => $passedQty,
+                    'failed_qty'           => $failedQty,
+                    'qc_notes'             => $qcNotes,
+                    'inspected_by'         => $userId,
+                    'status'               => $itemStatus,
+                    'disposition'          => $disposition,
+                    'change_slip_no'       => $changeSlipNo,
+                    'change_slip_date'     => $changeSlipDate,
+                    'rejection_reason_code' => $rejectionReasonCode,
                 ]);
             }
 
