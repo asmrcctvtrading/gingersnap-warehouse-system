@@ -283,7 +283,7 @@ switch ($action) {
         }
 
         $stGrn = $db->prepare(
-            "SELECT grn_id, grn_code, status FROM grn WHERE grn_id = ?"
+            "SELECT grn_id, grn_code, status, total_qty_rejected FROM grn WHERE grn_id = ?"
         );
         $stGrn->execute([$grnId]);
         $grn = $stGrn->fetch();
@@ -294,6 +294,10 @@ switch ($action) {
         }
         if ($grn['status'] !== 'QC_IN_PROGRESS') {
             setFlash('error', 'Only GRNs in QC_IN_PROGRESS status can be approved.');
+            redirect('/modules/qc/view.php?grn_id=' . $grnId);
+        }
+        if ((int)$grn['total_qty_rejected'] > 0) {
+            setFlash('error', 'Cannot approve a GRN with rejected quantities. Resolve all rejections first.');
             redirect('/modules/qc/view.php?grn_id=' . $grnId);
         }
 
