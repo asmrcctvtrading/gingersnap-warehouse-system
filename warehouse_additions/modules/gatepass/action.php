@@ -38,6 +38,17 @@ switch ($action) {
         $grnId           = (int)($_POST['grn_id']          ?? 0) ?: null;
         $userId          = (int)($_SESSION['user_id']      ?? 0);
 
+        $gpDirection     = trim($_POST['gp_direction']     ?? '') ?: null;
+        $parentGpId      = (int)($_POST['parent_gp_id']    ?? 0) ?: null;
+        $validDirections = ['OUTBOUND', 'INBOUND'];
+        if ($gpDirection !== null && !in_array($gpDirection, $validDirections, true)) {
+            $gpDirection = null;
+        }
+        if ($gpDirection === 'INBOUND' && $parentGpId === null) {
+            setFlash('error', 'An inbound gate pass must reference its outbound gate pass.');
+            redirect($isEdit ? '/modules/gatepass/form.php?id=' . $id : '/modules/gatepass/form.php');
+        }
+
         if (!in_array($gpType, GP_VALID_TYPES, true)) {
             setFlash('error', 'Invalid gate pass type.');
             redirect($isEdit ? '/modules/gatepass/form.php?id=' . $id : '/modules/gatepass/form.php');
@@ -119,7 +130,9 @@ switch ($action) {
                          vendor_code      = :vc,
                          returnable_date  = :rd,
                          po_id            = :pi,
-                         grn_id           = :gi
+                         grn_id           = :gi,
+                         gp_direction     = :gd,
+                         parent_gp_id     = :pg
                      WHERE gp_id = :id"
                 )->execute([
                     'gt' => $gpType,
@@ -131,6 +144,8 @@ switch ($action) {
                     'rd' => $returnableDate,
                     'pi' => $poId,
                     'gi' => $grnId,
+                    'gd' => $gpDirection,
+                    'pg' => $parentGpId,
                     'id' => $id,
                 ]);
 
@@ -147,9 +162,11 @@ switch ($action) {
                 $db->prepare(
                     "INSERT INTO gatepasses
                        (gp_code, gp_type, gp_status, to_party, purpose, reference,
-                        rss_reason_code, vendor_code, returnable_date, po_id, grn_id, created_by)
+                        rss_reason_code, vendor_code, returnable_date, po_id, grn_id,
+                        gp_direction, parent_gp_id, created_by)
                      VALUES
-                       (:gc, :gt, 'PENDING', :tp, :pu, :rf, :rc, :vc, :rd, :pi, :gi, :cb)"
+                       (:gc, :gt, 'PENDING', :tp, :pu, :rf, :rc, :vc, :rd, :pi, :gi,
+                        :gd, :pg, :cb)"
                 )->execute([
                     'gc' => $gpCode,
                     'gt' => $gpType,
@@ -161,6 +178,8 @@ switch ($action) {
                     'rd' => $returnableDate,
                     'pi' => $poId,
                     'gi' => $grnId,
+                    'gd' => $gpDirection,
+                    'pg' => $parentGpId,
                     'cb' => $userId,
                 ]);
                 $gpId = (int)$db->lastInsertId();

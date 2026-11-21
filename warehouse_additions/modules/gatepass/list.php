@@ -193,6 +193,7 @@ if ($flash):
                 <tr>
                     <th>GP Code</th>
                     <th>Type</th>
+                    <th>Direction</th>
                     <th>Status</th>
                     <th>To/From Party</th>
                     <th>Purpose</th>
@@ -204,7 +205,7 @@ if ($flash):
             </thead>
             <tbody>
             <?php if (!$rows): ?>
-            <tr><td colspan="9" class="text-center text-muted py-4">No gate passes found.</td></tr>
+            <tr><td colspan="10" class="text-center text-muted py-4">No gate passes found.</td></tr>
             <?php endif; ?>
             <?php foreach ($rows as $gp):
                 $typeBadge = match($gp['gp_type']) {
@@ -234,6 +235,7 @@ if ($flash):
                     </a>
                 </td>
                 <td><span class="badge bg-<?= $typeBadge ?>"><?= h($gp['gp_type']) ?></span></td>
+                <td class="small"><?= ($gp['gp_direction'] ?? null) ? h($gp['gp_direction']) : '<span class="text-muted">—</span>' ?></td>
                 <td><span class="badge bg-<?= $statusBadge ?>"><?= h($gp['gp_status']) ?></span></td>
                 <td class="small"><?= $gp['to_party'] ? h($gp['to_party']) : '<span class="text-muted">—</span>' ?></td>
                 <td class="small text-muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">

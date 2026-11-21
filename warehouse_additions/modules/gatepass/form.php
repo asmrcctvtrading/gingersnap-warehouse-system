@@ -3,6 +3,30 @@ require_once __DIR__ . '/../../config/config.php';
 requireLogin();
 
 $db = getDB();
+
+// ── Fallback style search JSON endpoint ──────────────────────────────────────
+if (isset($_GET['fallback_search'])) {
+    requireLogin();
+    $style  = '%' . trim($_GET['style'] ?? '') . '%';
+    $window = 15;
+    $st = $db->prepare(
+        "SELECT g.grn_id, g.grn_code, g.grn_date, po.po_id, po.po_number, po.style_no
+         FROM grn g
+         JOIN purchase_orders po ON po.po_id = g.po_id
+         JOIN grn_items gi       ON gi.grn_id = g.grn_id
+         WHERE po.style_no LIKE :style
+           AND g.grn_date >= DATE_SUB(CURDATE(), INTERVAL :w DAY)
+           AND g.status != 'DRAFT'
+         GROUP BY g.grn_id
+         ORDER BY g.grn_date DESC
+         LIMIT 20"
+    );
+    $st->execute([':style' => $style, ':w' => $window]);
+    header('Content-Type: application/json');
+    echo json_encode($st->fetchAll(PDO::FETCH_ASSOC));
+    exit;
+}
+
 $id = (int)($_GET['id'] ?? 0);
 $isEdit = $id > 0;
 
@@ -82,6 +106,15 @@ $poList = $db->query(
 $grnList = $db->query(
     "SELECT grn_id, grn_code, grn_date FROM grn ORDER BY grn_code ASC"
 )->fetchAll();
+
+// ── Load open outbound gate passes (for INBOUND parent reference) ────────────
+$outboundGpList = $db->query(
+    "SELECT gp_id, gp_code FROM gatepasses
+     WHERE gp_direction = 'OUTBOUND' AND gp_status NOT IN ('CLOSED','CANCELLED')
+     ORDER BY created_at DESC LIMIT 200"
+)->fetchAll();
+$gp['gp_direction'] = $gp['gp_direction'] ?? null;
+$gp['parent_gp_id'] = $gp['parent_gp_id'] ?? null;
 
 // RSS cutoff: warn if current server time is past 14:00
 $isPastCutoff = (int)date('H') >= 14;
@@ -209,6 +242,53 @@ if ($flash):
                         </option>
                         <?php endforeach; ?>
                     </select>
+                </div>
+
+                <!-- Direction -->
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Direction</label>
+                    <select name="gp_direction" id="gp_direction" class="form-select">
+                        <option value="">— N/A —</option>
+                        <option value="OUTBOUND" <?= ($gp['gp_direction'] ?? '') === 'OUTBOUND' ? 'selected' : '' ?>>Outbound (sending goods)</option>
+                        <option value="INBOUND"  <?= ($gp['gp_direction'] ?? '') === 'INBOUND'  ? 'selected' : '' ?>>Inbound (receiving goods)</option>
+                    </select>
+                </div>
+
+                <!-- Parent outbound GP (shown only when INBOUND) -->
+                <div class="col-md-8" id="parent_gp_section"
+                     style="<?= ($gp['gp_direction'] ?? '') !== 'INBOUND' ? 'display:none' : '' ?>">
+                    <label class="form-label fw-semibold">References Outbound GP <span class="text-danger">*</span></label>
+                    <select name="parent_gp_id" id="parent_gp_select" class="form-select">
+                        <option value="">— Select outbound GP —</option>
+                        <?php foreach ($outboundGpList as $og): ?>
+                        <option value="<?= (int)$og['gp_id'] ?>"
+                            <?= (int)($gp['parent_gp_id'] ?? 0) === (int)$og['gp_id'] ? 'selected' : '' ?>>
+                            <?= h($og['gp_code']) ?>
+                        </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <!-- Fallback: find GRN by style number -->
+                <div class="col-12">
+                    <div class="border rounded p-2 bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small fw-semibold text-muted"><i class="bi bi-search me-1"></i>No GRN? Find by style number</span>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" id="fallback-toggle">Search</button>
+                        </div>
+                        <div id="fallback-panel" style="display:none">
+                            <div class="row g-2 align-items-end mb-2">
+                                <div class="col-sm-5">
+                                    <input type="text" id="fallback-style" class="form-control form-control-sm"
+                                           placeholder="Style number (partial OK)…">
+                                </div>
+                                <div class="col-sm-auto">
+                                    <button type="button" class="btn btn-dark btn-sm" id="fallback-btn">Find GRN</button>
+                                </div>
+                            </div>
+                            <div id="fallback-results"></div>
+                        </div>
+                    </div>
                 </div>
 
             </div>
@@ -449,6 +529,57 @@ if ($flash):
         }
     });
 })();
+
+// ── Direction: show/hide parent GP section ────────────────────────────────
+document.getElementById('gp_direction').addEventListener('change', function () {
+    var wrap = document.getElementById('parent_gp_section');
+    wrap.style.display = this.value === 'INBOUND' ? '' : 'none';
+    if (this.value !== 'INBOUND') {
+        document.getElementById('parent_gp_select').value = '';
+    }
+});
+
+// ── Fallback style search ─────────────────────────────────────────────────
+document.getElementById('fallback-toggle').addEventListener('click', function () {
+    var p = document.getElementById('fallback-panel');
+    p.style.display = p.style.display === 'none' ? '' : 'none';
+});
+
+document.getElementById('fallback-btn').addEventListener('click', function () {
+    var style = document.getElementById('fallback-style').value.trim();
+    if (!style) { return; }
+    fetch('form.php?fallback_search=1&style=' + encodeURIComponent(style))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            var el = document.getElementById('fallback-results');
+            if (!data.length) {
+                el.innerHTML = '<p class="small text-muted mb-0">No matching GRN found in the last 15 days. Enter reference manually.</p>';
+                return;
+            }
+            var rows = data.map(function (r) {
+                return '<tr>'
+                    + '<td>' + r.grn_code + '</td>'
+                    + '<td>' + r.po_number + '</td>'
+                    + '<td>' + r.style_no + '</td>'
+                    + '<td>' + r.grn_date + '</td>'
+                    + '<td><button type="button" class="btn btn-sm btn-outline-primary"'
+                    + ' onclick="applyFallback(' + r.grn_id + ')">Use</button></td>'
+                    + '</tr>';
+            });
+            el.innerHTML = '<table class="table table-sm table-bordered mb-0"><thead><tr>'
+                + '<th>GRN</th><th>PO</th><th>Style</th><th>Date</th><th></th>'
+                + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+        });
+});
+
+function applyFallback(grnId) {
+    var grnSel = document.getElementById('grn_select');
+    if (grnSel) { grnSel.value = grnId; }
+    document.getElementById('fallback-panel').style.display = 'none';
+    // Also show grn_section if it was hidden
+    var grnSection = document.getElementById('grn_section');
+    if (grnSection) { grnSection.style.display = ''; }
+}
 </script>
 
 <?php include __DIR__ . '/../../includes/footer.php'; ?>

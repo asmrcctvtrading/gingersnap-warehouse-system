@@ -9,11 +9,13 @@ if ($id <= 0) { redirect('/modules/gatepass/list.php'); }
 
 // ── Load gatepass header ────────────────────────────────────────────────────
 $stmt = $db->prepare(
-    "SELECT g.*, u.full_name AS created_by_name, po.po_number, grn.grn_code
+    "SELECT g.*, u.full_name AS created_by_name, po.po_number, grn.grn_code,
+            pg.gp_code AS parent_gp_code
      FROM gatepasses g
      LEFT JOIN users u              ON u.user_id  = g.created_by
      LEFT JOIN purchase_orders po   ON po.po_id   = g.po_id
      LEFT JOIN grn                  ON grn.grn_id = g.grn_id
+     LEFT JOIN gatepasses pg        ON pg.gp_id   = g.parent_gp_id
      WHERE g.gp_id = ?"
 );
 $stmt->execute([$id]);
@@ -220,6 +222,20 @@ if ($flash):
                     <?php if ($gp['confirmed_at'] ?? null): ?>
                     <dt class="col-5 text-muted">Confirmed At</dt>
                     <dd class="col-7"><?= h($gp['confirmed_at']) ?></dd>
+                    <?php endif; ?>
+
+                    <dt class="col-5 text-muted">Direction</dt>
+                    <dd class="col-7">
+                        <?= ($gp['gp_direction'] ?? null) ? h($gp['gp_direction']) : '<span class="text-muted">—</span>' ?>
+                    </dd>
+
+                    <?php if ($gp['parent_gp_id'] ?? null): ?>
+                    <dt class="col-5 text-muted">Parent GP</dt>
+                    <dd class="col-7">
+                        <a href="view.php?id=<?= (int)$gp['parent_gp_id'] ?>">
+                            <?= h($gp['parent_gp_code'] ?? ('GP #' . $gp['parent_gp_id'])) ?>
+                        </a>
+                    </dd>
                     <?php endif; ?>
                 </dl>
             </div>
