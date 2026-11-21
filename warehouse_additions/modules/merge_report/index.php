@@ -112,13 +112,14 @@ if ($searched) {
                 ON cc.po_id = po.po_id AND cc.coordinator_id = :uid
          WHERE po.status IN ('NEW', 'WIP')
            AND po.style_no LIKE :style
-           AND (:vendor = '' OR po.vendor_code LIKE :vendor)
+           AND (:vendor_empty = 1 OR po.vendor_code LIKE :vendor)
          ORDER BY po.style_no ASC, po.export_destination ASC"
     );
     $stSearch->execute([
-        ':uid'    => (int)($_SESSION['user_id'] ?? 0),
-        ':style'  => '%' . $style . '%',
-        ':vendor' => '%' . $vendor . '%',
+        ':uid'          => (int)($_SESSION['user_id'] ?? 0),
+        ':style'        => '%' . $style . '%',
+        ':vendor_empty' => ($vendor === '') ? 1 : 0,
+        ':vendor'       => '%' . $vendor . '%',
     ]);
     $rows = $stSearch->fetchAll();
 }
