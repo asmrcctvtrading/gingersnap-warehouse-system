@@ -11,7 +11,7 @@ $companyName = setting('company_name', 'Your Company');
 $currentScript = basename($_SERVER['SCRIPT_NAME']);
 $currentDir = basename(dirname($_SERVER['SCRIPT_NAME']));
 
-$canOperations = can('priorities','view') || can('purchase_orders','view') || can('receiving','view') || can('grn','view') || can('qc','view') || can('putaway','view') || can('gatepass','view') || can('rss','view') || can('subcons','view') || can('tickets','view') || can('output','view') || can('fob_shipment','view') || can('locations','view') || can('stock','view') || can('smart_buys','view') || can('dc_receiving','view') || can('dc_putaway','view') || can('dbased','view') || can('wip','view') || can('dispatching_priority','view');
+$canOperations = can('priorities','view') || can('purchase_orders','view') || can('receiving','view') || can('grn','view') || can('qc','view') || can('putaway','view') || can('gatepass','view') || can('rss','view') || can('subcons','view') || can('tickets','view') || can('output','view') || can('fob_shipment','view') || can('locations','view') || can('stock','view') || can('smart_buys','view') || can('dc_receiving','view') || can('dc_putaway','view') || can('dbased','view') || can('wip','view') || can('dispatching_priority','view') || can('merge_report','view');
 $canCatalog = can('items','view') || can('parties','view');
 $canAdministration = can('users','view') || can('roles','view') || can('alerts','view') || can('backup','view') || can('performance','edit') || can('api','manage') || can('subcontractors','view') || can('audit','view');
 ?>
@@ -59,7 +59,7 @@ body { background: #f1f5f9; font-family: -apple-system, "Segoe UI", Roboto, sans
 
 <?php if ($canOperations): ?>
 <div class="nav-icon-wrap">
-<a href="#" class="nav-icon <?= $currentDir==='priorities'||$currentDir==='po'||$currentDir==='purchase_orders'||$currentDir==='grn'||$currentDir==='receiving'||$currentDir==='qc'||$currentDir==='putaway'||$currentDir==='gatepass'||$currentDir==='rss'||$currentDir==='subcon'||$currentDir==='subcons'||$currentDir==='tickets'||$currentDir==='output'||$currentDir==='fob'||$currentDir==='locations'||$currentDir==='stock'||$currentDir==='dispatching_priority'?'active':'' ?>" title="Operations"><i class="bi bi-gear-wide-connected"></i></a>
+<a href="#" class="nav-icon <?= $currentDir==='priorities'||$currentDir==='po'||$currentDir==='purchase_orders'||$currentDir==='grn'||$currentDir==='receiving'||$currentDir==='qc'||$currentDir==='putaway'||$currentDir==='gatepass'||$currentDir==='rss'||$currentDir==='subcon'||$currentDir==='subcons'||$currentDir==='tickets'||$currentDir==='output'||$currentDir==='fob'||$currentDir==='locations'||$currentDir==='stock'||$currentDir==='dispatching_priority'||$currentDir==='merge_report'?'active':'' ?>" title="Operations"><i class="bi bi-gear-wide-connected"></i></a>
 <div class="flyout">
 <div class="flyout-title">Operations</div>
 <div class="flyout-cols">
@@ -95,6 +95,7 @@ if (can('putaway','view')): ?><a href="<?= BASE_URL ?>/modules/putaway/list.php"
 <?php if (can('smart_buys','view')): ?><a href="<?= BASE_URL ?>/modules/smart_buys/list.php" class="<?= navActive('smart_buys','list.php',$currentDir,$currentScript) ?>"><i class="bi bi-tags me-2"></i>SMART Buys</a><?php endif; ?>
 <?php if (can('wip','view')): ?><a href="<?= BASE_URL ?>/modules/wip/list.php" class="<?= navActive('wip','list.php',$currentDir,$currentScript) ?>"><i class="bi bi-bar-chart-steps me-2"></i>WIP Matrix</a><?php endif; ?>
 <?php if (can('dispatching_priority','view')): ?><a href="<?= BASE_URL ?>/modules/dispatching_priority/list.php" class="<?= navActive('dispatching_priority','list.php',$currentDir,$currentScript) ?>"><i class="bi bi-list-ol me-2"></i>Dispatching Priority</a><?php endif; ?>
+<?php if (can('merge_report','view')): ?><a href="<?= BASE_URL ?>/modules/merge_report/index.php" class="<?= navActive('merge_report','index.php',$currentDir,$currentScript) ?>"><i class="bi bi-clipboard2-data me-2"></i>Merge Report</a><?php endif; ?>
 <?php if (can('output','view')): ?><a href="<?= BASE_URL ?>/modules/output/list.php" class="<?= navActive('output','list.php',$currentDir,$currentScript) ?>"><i class="bi bi-check2-circle me-2"></i>Output Records</a><?php endif; ?>
 <?php if (can('fob_shipment','view')): ?><a href="<?= BASE_URL ?>/modules/fob/list.php" class="<?= navActive('fob','list.php',$currentDir,$currentScript) ?>"><i class="bi bi-ship me-2"></i>FOB Shipment</a><?php endif; ?>
 </div>
