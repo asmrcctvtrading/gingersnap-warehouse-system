@@ -209,6 +209,52 @@ if ($flash):
     </div>
 </div>
 
+<?php
+// ── Linked gate passes ────────────────────────────────────────────────────
+$linkedGps = $db->prepare(
+    "SELECT gp_id, gp_code, gp_type, gp_direction, gp_status, to_party, created_at
+     FROM gatepasses WHERE grn_id = ? ORDER BY created_at ASC"
+);
+$linkedGps->execute([$grn['grn_id']]);
+$gpRows = $linkedGps->fetchAll();
+?>
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold py-2">
+        <i class="bi bi-truck me-2"></i>Gate Passes
+        <span class="badge bg-secondary ms-1"><?= count($gpRows) ?></span>
+    </div>
+    <?php if ($gpRows): ?>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>GP Code</th>
+                    <th>Type</th>
+                    <th>Direction</th>
+                    <th>Status</th>
+                    <th>To/From</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($gpRows as $gp): ?>
+            <tr>
+                <td><a href="<?= BASE_URL ?>/modules/gatepass/view.php?id=<?= (int)$gp['gp_id'] ?>"><?= h($gp['gp_code']) ?></a></td>
+                <td><?= h($gp['gp_type']) ?></td>
+                <td><?= ($gp['gp_direction'] ?? null) ? h($gp['gp_direction']) : '<span class="text-muted">—</span>' ?></td>
+                <td><?= h($gp['gp_status']) ?></td>
+                <td><?= ($gp['to_party'] ?? null) ? h($gp['to_party']) : '<span class="text-muted">—</span>' ?></td>
+                <td class="small text-muted"><?= h($gp['created_at']) ?></td>
+            </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php else: ?>
+    <div class="card-body py-2 text-muted small">No gate passes linked to this GRN.</div>
+    <?php endif; ?>
+</div>
+
 <!-- ── Line Items ────────────────────────────────────────────────────────── -->
 <div class="card border-0 shadow-sm">
     <div class="card-header bg-white fw-semibold py-2 d-flex align-items-center gap-2">
