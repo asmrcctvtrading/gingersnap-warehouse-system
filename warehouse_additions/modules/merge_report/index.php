@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'commi
     // Fetch PO
     $db  = getDB();
     $stPo = $db->prepare(
-        "SELECT qty_ordered, export_destination, status FROM purchase_orders WHERE po_id = ? LIMIT 1"
+        "SELECT po_qty, export_destination, status FROM purchase_orders WHERE po_id = ? LIMIT 1"
     );
     $stPo->execute([$poId]);
     $po = $stPo->fetch();
@@ -52,8 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'commi
         exit;
     }
 
-    if ($committedQty > (int)$po['qty_ordered']) {
-        setFlash('error', 'Committed qty exceeds PO quantity of ' . (int)$po['qty_ordered'] . '.');
+    if ($committedQty > (int)$po['po_qty']) {
+        setFlash('error', 'Committed qty exceeds PO quantity of ' . (int)$po['po_qty'] . '.');
         header('Location: ' . BASE_URL . '/modules/merge_report/index.php?' . $backQs);
         exit;
     }
@@ -101,7 +101,7 @@ $searched = ($style !== '' || $vendor !== '');
 if ($searched) {
     $stSearch = $db->prepare(
         "SELECT po.po_id, po.po_number, po.style_no, po.vendor_code,
-                po.qty_ordered, po.export_destination, po.status,
+                po.po_qty, po.export_destination, po.status,
                 sc.subcon_name,
                 COALESCE(cc.committed_qty, 0)              AS committed_qty,
                 COALESCE(cc.market, po.export_destination) AS committed_market,
@@ -234,7 +234,7 @@ if ($flash):
                 </td>
                 <td><?= $row['subcon_name'] ? h($row['subcon_name']) : '<span class="text-muted">—</span>' ?></td>
                 <td><span class="badge bg-<?= $sBadge ?>"><?= h($row['status']) ?></span></td>
-                <td class="text-end"><?= number_format((int)$row['qty_ordered']) ?></td>
+                <td class="text-end"><?= number_format((int)$row['po_qty']) ?></td>
                 <td>
                     <span class="badge bg-<?= $mColor ?>">
                         <?= h($row['export_destination']) ?>
@@ -269,7 +269,7 @@ if ($flash):
                         <input type="number" name="committed_qty"
                                class="form-control form-control-sm" style="width:80px;"
                                value="<?= (int)$row['committed_qty'] ?>"
-                               min="0" max="<?= (int)$row['qty_ordered'] ?>"
+                               min="0" max="<?= (int)$row['po_qty'] ?>"
                                required placeholder="Qty">
                         <input type="text" name="notes"
                                class="form-control form-control-sm" style="width:120px;"
