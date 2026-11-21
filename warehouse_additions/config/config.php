@@ -1,15 +1,17 @@
 <?php
+require_once __DIR__ . '/.env.php';
+
 // ─── Database credentials ─────────────────────────────────────────────────
-// FILL IN DB_PASS before uploading to the server.
+// Values are loaded from .env — copy .env.example to .env and fill in DB_PASS.
 // Find it in: cPanel → MySQL Databases → Users & Databases.
 
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'yitrmcft_gingersnaps');
-define('DB_USER', 'yitrmcft_gingersnaps');
-define('DB_PASS', 'User13919');
+define('DB_HOST', $_ENV['DB_HOST'] ?? 'localhost');
+define('DB_NAME', $_ENV['DB_NAME'] ?? 'yitrmcft_gingersnaps');
+define('DB_USER', $_ENV['DB_USER'] ?? 'yitrmcft_gingersnaps');
+define('DB_PASS', $_ENV['DB_PASS'] ?? '');
 
 // ─── App constants ────────────────────────────────────────────────────────
-define('BASE_URL', '/warehouse');
+define('BASE_URL', $_ENV['BASE_URL'] ?? '/warehouse');
 
 // ─── Session start ────────────────────────────────────────────────────────
 if (session_status() === PHP_SESSION_NONE) {
