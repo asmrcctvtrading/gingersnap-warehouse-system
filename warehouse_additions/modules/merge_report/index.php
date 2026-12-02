@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'commi
     $committedQty = max(0, (int)($_POST['committed_qty'] ?? 0));
     $notes        = trim($_POST['notes']           ?? '') ?: null;
     $userId       = (int)($_SESSION['user_id']     ?? 0);
-    $validMarkets = ['LOCAL', 'EXPORT_SG', 'EXPORT_MY', 'EXPORT_ID', 'EXPORT_SM'];
+    $validMarkets = ['LOCAL', 'SG', 'MALAYSIA', 'INDO', 'SAUDI', 'SM BALIWAG'];
 
     // Preserve search params for redirect
     $backQs = http_build_query([
@@ -100,8 +100,8 @@ $searched = ($style !== '' || $vendor !== '');
 
 if ($searched) {
     $stSearch = $db->prepare(
-        "SELECT po.po_id, po.po_number, po.style_no, po.vendor_code,
-                po.po_qty, po.export_destination, po.status,
+        "SELECT po.po_id, po.po_number, po.style_no,
+                po.po_qty, po.export_destination, po.market_type, po.status,
                 sc.subcon_name,
                 COALESCE(cc.committed_qty, 0)              AS committed_qty,
                 COALESCE(cc.market, po.export_destination) AS committed_market,
@@ -112,7 +112,7 @@ if ($searched) {
                 ON cc.po_id = po.po_id AND cc.coordinator_id = :uid
          WHERE po.status IN ('NEW', 'WIP')
            AND po.style_no LIKE :style
-           AND (:vendor_empty = 1 OR po.vendor_code LIKE :vendor)
+           AND (:vendor_empty = 1 OR sc.subcon_name LIKE :vendor)
          ORDER BY po.style_no ASC, po.export_destination ASC"
     );
     $stSearch->execute([
@@ -127,8 +127,8 @@ if ($searched) {
 // Detect styles that appear in both LOCAL and EXPORT POs
 $styleMarketMap   = [];
 foreach ($rows as $r) {
-    $key = $r['style_no'] . '|' . $r['vendor_code'];
-    if ($r['export_destination'] === 'LOCAL') {
+    $key = $r['style_no'];
+    if ($r['market_type'] === 'local') {
         $styleMarketMap[$key]['local']  = true;
     } else {
         $styleMarketMap[$key]['export'] = true;
@@ -141,14 +141,15 @@ foreach ($styleMarketMap as $key => $m) {
     }
 }
 
-$validMarkets = ['LOCAL', 'EXPORT_SG', 'EXPORT_MY', 'EXPORT_ID', 'EXPORT_SM'];
+$validMarkets = ['LOCAL', 'SG', 'MALAYSIA', 'INDO', 'SAUDI', 'SM BALIWAG'];
 
 $marketBadge = [
     'LOCAL'     => 'primary',
-    'EXPORT_SG' => 'success',
-    'EXPORT_MY' => 'info',
-    'EXPORT_ID' => 'warning',
-    'EXPORT_SM' => 'secondary',
+    'SG'        => 'success',
+    'MALAYSIA'  => 'info',
+    'INDO'      => 'warning',
+    'SAUDI'     => 'danger',
+    'SM BALIWAG'=> 'secondary',
 ];
 
 $statusBadgeMap = [
@@ -186,9 +187,9 @@ if ($flash):
                    value="<?= h($style) ?>" placeholder="Partial match e.g. ABC123">
         </div>
         <div class="col-sm-4">
-            <label class="form-label small mb-1">Vendor Code</label>
+            <label class="form-label small mb-1">Subcontractor</label>
             <input type="text" name="vendor" class="form-control form-control-sm"
-                   value="<?= h($vendor) ?>" placeholder="Leave blank to show all vendors">
+                   value="<?= h($vendor) ?>" placeholder="Leave blank to show all subcons">
         </div>
         <div class="col-sm-4 d-flex gap-1">
             <button type="submit" class="btn btn-dark btn-sm flex-grow-1">
@@ -220,7 +221,7 @@ if ($flash):
 <!-- ── Local/Export conflict warning ─────────────────────────────────────── -->
 <?php if ($conflictKeys): ?>
 <?php
-$conflictStyleList = array_unique(array_map(fn($k) => explode('|', $k)[0], array_keys($conflictKeys)));
+$conflictStyleList = array_keys($conflictKeys);
 ?>
 <div class="alert alert-warning d-flex align-items-start gap-2 mb-3" role="alert">
     <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1"></i>
@@ -239,7 +240,6 @@ $conflictStyleList = array_unique(array_map(fn($k) => explode('|', $k)[0], array
             <thead class="table-light">
                 <tr>
                     <th>Style No</th>
-                    <th>Vendor Code</th>
                     <th>PO Number</th>
                     <th>Subcon</th>
                     <th>Status</th>
@@ -252,14 +252,12 @@ $conflictStyleList = array_unique(array_map(fn($k) => explode('|', $k)[0], array
             </thead>
             <tbody>
             <?php foreach ($rows as $row):
-                $sBadge   = $statusBadgeMap[$row['status']] ?? 'secondary';
-                $mColor   = $marketBadge[$row['export_destination']] ?? 'secondary';
-                $rowKey   = $row['style_no'] . '|' . $row['vendor_code'];
-                $hasConflict = !empty($conflictKeys[$rowKey]);
+                $sBadge      = $statusBadgeMap[$row['status']] ?? 'secondary';
+                $mColor      = $marketBadge[$row['export_destination']] ?? 'secondary';
+                $hasConflict = !empty($conflictKeys[$row['style_no']]);
             ?>
             <tr <?= $hasConflict ? 'class="table-warning"' : '' ?>>
                 <td class="fw-semibold"><?= h($row['style_no']) ?></td>
-                <td><?= h($row['vendor_code']) ?></td>
                 <td>
                     <a href="<?= BASE_URL ?>/modules/purchase_orders/view.php?id=<?= (int)$row['po_id'] ?>"
                        class="text-decoration-none">
