@@ -20,7 +20,7 @@ if ($id > 0) {
 $pos = $db->query("SELECT po_id, po_number FROM purchase_orders WHERE status IN ('APPROVED','COMPLETED') ORDER BY po_number LIMIT 50")->fetchAll();
 
 // Users for created_by
-$users = $db->query("SELECT user_id, full_name, username FROM users WHERE is_active = 1 ORDER BY full_name")->fetchAll();
+$users = $db->query("SELECT user_id, full_name, username FROM users WHERE status = 'active' ORDER BY full_name")->fetchAll();
 
 $pageTitle = $id ? 'Edit Dispatching Priority' : 'New Dispatching Priority';
 include __DIR__ . '/../../includes/header.php';
