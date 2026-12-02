@@ -1,8 +1,7 @@
 <?php
 if (!function_exists('navActive')) {
     function navActive($dir, $script, $currentDir, $currentScript) {
-        // Only check directory match for sidebar highlighting
-        return ($dir === $currentDir) ? 'active' : '';
+        return ($dir === $currentDir && $script === $currentScript) ? 'active' : '';
     }
 }
 
