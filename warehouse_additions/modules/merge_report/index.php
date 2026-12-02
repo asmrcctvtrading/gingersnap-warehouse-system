@@ -124,6 +124,23 @@ if ($searched) {
     $rows = $stSearch->fetchAll();
 }
 
+// Detect styles that appear in both LOCAL and EXPORT POs
+$styleMarketMap   = [];
+foreach ($rows as $r) {
+    $key = $r['style_no'] . '|' . $r['vendor_code'];
+    if ($r['export_destination'] === 'LOCAL') {
+        $styleMarketMap[$key]['local']  = true;
+    } else {
+        $styleMarketMap[$key]['export'] = true;
+    }
+}
+$conflictKeys = [];
+foreach ($styleMarketMap as $key => $m) {
+    if (!empty($m['local']) && !empty($m['export'])) {
+        $conflictKeys[$key] = true;
+    }
+}
+
 $validMarkets = ['LOCAL', 'EXPORT_SG', 'EXPORT_MY', 'EXPORT_ID', 'EXPORT_SM'];
 
 $marketBadge = [
@@ -200,6 +217,21 @@ if ($flash):
 </div>
 
 <?php else: ?>
+<!-- ── Local/Export conflict warning ─────────────────────────────────────── -->
+<?php if ($conflictKeys): ?>
+<?php
+$conflictStyleList = array_unique(array_map(fn($k) => explode('|', $k)[0], array_keys($conflictKeys)));
+?>
+<div class="alert alert-warning d-flex align-items-start gap-2 mb-3" role="alert">
+    <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1"></i>
+    <div>
+        <strong>Local / Export conflict</strong> —
+        <?= h(implode(', ', $conflictStyleList)) ?>
+        <?= count($conflictStyleList) === 1 ? 'appears' : 'appear' ?> in both LOCAL and EXPORT POs.
+        Make sure Co-op selects the correct market before committing.
+    </div>
+</div>
+<?php endif; ?>
 <!-- ── Results table ──────────────────────────────────────────────────────── -->
 <div class="card border-0 shadow-sm">
     <div class="table-responsive">
@@ -220,10 +252,12 @@ if ($flash):
             </thead>
             <tbody>
             <?php foreach ($rows as $row):
-                $sBadge = $statusBadgeMap[$row['status']] ?? 'secondary';
-                $mColor = $marketBadge[$row['export_destination']] ?? 'secondary';
+                $sBadge   = $statusBadgeMap[$row['status']] ?? 'secondary';
+                $mColor   = $marketBadge[$row['export_destination']] ?? 'secondary';
+                $rowKey   = $row['style_no'] . '|' . $row['vendor_code'];
+                $hasConflict = !empty($conflictKeys[$rowKey]);
             ?>
-            <tr>
+            <tr <?= $hasConflict ? 'class="table-warning"' : '' ?>>
                 <td class="fw-semibold"><?= h($row['style_no']) ?></td>
                 <td><?= h($row['vendor_code']) ?></td>
                 <td>
@@ -235,10 +269,14 @@ if ($flash):
                 <td><?= $row['subcon_name'] ? h($row['subcon_name']) : '<span class="text-muted">—</span>' ?></td>
                 <td><span class="badge bg-<?= $sBadge ?>"><?= h($row['status']) ?></span></td>
                 <td class="text-end"><?= number_format((int)$row['po_qty']) ?></td>
-                <td>
+                <td style="white-space:nowrap">
                     <span class="badge bg-<?= $mColor ?>">
                         <?= h($row['export_destination']) ?>
                     </span>
+                    <?php if ($hasConflict): ?>
+                    <i class="bi bi-exclamation-triangle-fill text-warning ms-1"
+                       title="This style also exists in a <?= $row['export_destination'] === 'LOCAL' ? 'EXPORT' : 'LOCAL' ?> PO — verify market before committing"></i>
+                    <?php endif; ?>
                 </td>
                 <td class="text-end">
                     <?php if ((int)$row['committed_qty'] > 0): ?>
