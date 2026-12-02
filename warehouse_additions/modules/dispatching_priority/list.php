@@ -19,15 +19,23 @@ if ($ctrl) {
     $params[] = "%$ctrl%";
 }
 
-$sql = "SELECT dp.*,
-        u.full_name AS created_by_name
-        FROM dispatching_priority dp
-        LEFT JOIN users u ON u.user_id = dp.created_by";
+$whereClause = $where ? " WHERE " . implode(" AND ", $where) : "";
 
-if ($where) {
-    $sql .= " WHERE " . implode(" AND ", $where);
-}
-$sql .= " ORDER BY dp.priority_rank ASC, dp.created_at DESC";
+$perPage = 50;
+$page    = max(1, (int)($_GET['page'] ?? 1));
+$offset  = ($page - 1) * $perPage;
+
+$stCount = $db->prepare("SELECT COUNT(*) FROM dispatching_priority dp LEFT JOIN users u ON u.user_id = dp.created_by{$whereClause}");
+$stCount->execute($params);
+$totalRows  = (int)$stCount->fetchColumn();
+$totalPages = max(1, (int)ceil($totalRows / $perPage));
+
+$sql = "SELECT dp.*, u.full_name AS created_by_name
+        FROM dispatching_priority dp
+        LEFT JOIN users u ON u.user_id = dp.created_by
+        {$whereClause}
+        ORDER BY dp.priority_rank ASC, dp.created_at DESC
+        LIMIT {$perPage} OFFSET {$offset}";
 
 $stmt = $db->prepare($sql);
 $stmt->execute($params);
@@ -137,5 +145,30 @@ include __DIR__ . '/../../includes/header.php';
         </div>
     </div>
 </div>
+
+<?php if ($totalPages > 1): ?>
+<nav class="mt-3">
+    <?php $window = 5; $start = max(1, $page - $window); $end = min($totalPages, $page + $window); ?>
+    <ul class="pagination pagination-sm justify-content-center flex-wrap">
+        <?php if ($start > 1): $qs = http_build_query(array_merge($_GET, ['page' => 1])); ?>
+        <li class="page-item"><a class="page-link" href="list.php?<?= $qs ?>">1</a></li>
+        <?php if ($start > 2): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; endif; ?>
+        <?php for ($p = $start; $p <= $end; $p++): $qs = http_build_query(array_merge($_GET, ['page' => $p])); ?>
+        <li class="page-item <?= $p === $page ? 'active' : '' ?>">
+            <a class="page-link" href="list.php?<?= $qs ?>"><?= $p ?></a>
+        </li>
+        <?php endfor; ?>
+        <?php if ($end < $totalPages): if ($end < $totalPages - 1): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif;
+            $qs = http_build_query(array_merge($_GET, ['page' => $totalPages])); ?>
+        <li class="page-item"><a class="page-link" href="list.php?<?= $qs ?>"><?= $totalPages ?></a></li>
+        <?php endif; ?>
+        <?php if ($page < $totalPages): $qs = http_build_query(array_merge($_GET, ['page' => $page + 1])); ?>
+        <li class="page-item"><a class="page-link" href="list.php?<?= $qs ?>">Next »</a></li>
+        <?php $qs = http_build_query(array_merge($_GET, ['page' => $totalPages])); ?>
+        <li class="page-item"><a class="page-link" href="list.php?<?= $qs ?>">Last ⟫</a></li>
+        <?php endif; ?>
+    </ul>
+</nav>
+<?php endif; ?>
 
 <?php include __DIR__ . '/../../includes/footer.php'; ?>
