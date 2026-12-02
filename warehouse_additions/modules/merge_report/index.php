@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'commi
     // Fetch PO
     $db  = getDB();
     $stPo = $db->prepare(
-        "SELECT po_qty, export_destination, status FROM purchase_orders WHERE po_id = ? LIMIT 1"
+        "SELECT po_qty, export_destination, market_type, status FROM purchase_orders WHERE po_id = ? LIMIT 1"
     );
     $stPo->execute([$poId]);
     $po = $stPo->fetch();
@@ -58,8 +58,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'commi
         exit;
     }
 
-    if ($market !== $po['export_destination']) {
-        setFlash('error', 'Market mismatch: PO is tagged ' . $po['export_destination'] . ', cannot commit as ' . $market . '.');
+    // Effective market: NULL export_destination on a local PO is treated as LOCAL
+    $effectiveMarket = $po['export_destination'] ?? ($po['market_type'] === 'local' ? 'LOCAL' : null);
+    if ($market !== $effectiveMarket) {
+        setFlash('error', 'Market mismatch: PO is tagged ' . ($effectiveMarket ?? '—') . ', cannot commit as ' . $market . '.');
         header('Location: ' . BASE_URL . '/modules/merge_report/index.php?' . $backQs);
         exit;
     }
