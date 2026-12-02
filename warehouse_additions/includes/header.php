@@ -46,7 +46,7 @@ foreach (array_slice(explode(' ', trim($_SESSION['full_name'] ?? 'U')), 0, 2) as
 
 <?php if ($canOperations): ?>
 <div class="nav-icon-wrap">
-<a href="#" class="nav-icon <?= in_array($currentDir,['priorities','po','purchase_orders','grn','receiving','qc','putaway','gatepass','rss','subcon','subcons','tickets','output','fob','locations','stock','smart_buys','dc_receiving','dc_putaway','dbased','wip','dispatching_priority','merge_report'])?'active':'' ?>" title="Operations"><i class="bi bi-gear-wide-connected"></i></a>
+<a href="#" class="nav-icon <?= in_array($currentDir,['priorities','po','purchase_orders','grn','receiving','qc','putaway','gatepass','rss','subcon','subcons','tickets','output','fob','locations','stock','smart_buys','dc_receiving','dc_putaway','dbased','wip','dispatching_priority','merge_report','subcon_monitoring'])?'active':'' ?>" title="Operations"><i class="bi bi-gear-wide-connected"></i></a>
 <div class="flyout">
 <div class="flyout-card">
 <div class="flyout-title">Operations</div>
@@ -70,6 +70,7 @@ foreach (array_slice(explode(' ', trim($_SESSION['full_name'] ?? 'U')), 0, 2) as
 <div class="flyout-col">
 <?php if (can('dispatching_priority','view')): ?><a href="<?= BASE_URL ?>/modules/dispatching_priority/list.php" class="<?= navActive('dispatching_priority','list.php',$currentDir,$currentScript) ?>"><i class="bi bi-list-ol"></i>Dispatching Priority</a><?php endif; ?>
 <?php if (can('merge_report','view')): ?><a href="<?= BASE_URL ?>/modules/merge_report/index.php" class="<?= navActive('merge_report','index.php',$currentDir,$currentScript) ?>"><i class="bi bi-clipboard2-data"></i>Merge Report</a><?php endif; ?>
+<a href="<?= BASE_URL ?>/modules/subcon_monitoring/index.php" class="<?= navActive('subcon_monitoring','index.php',$currentDir,$currentScript) ?>"><i class="bi bi-clipboard2-check"></i>Subcon Monitoring</a>
 <?php if (can('output','view')): ?><a href="<?= BASE_URL ?>/modules/output/list.php" class="<?= navActive('output','list.php',$currentDir,$currentScript) ?>"><i class="bi bi-check2-circle"></i>Output Records</a><?php endif; ?>
 <?php if (can('fob_shipment','view')): ?><a href="<?= BASE_URL ?>/modules/fob/list.php" class="<?= navActive('fob','list.php',$currentDir,$currentScript) ?>"><i class="bi bi-ship"></i>FOB Shipment</a><?php endif; ?>
 <?php if (can('locations','view')): ?><a href="<?= BASE_URL ?>/modules/locations/list.php" class="<?= navActive('locations','list.php',$currentDir,$currentScript) ?>"><i class="bi bi-geo"></i>Locations</a><?php endif; ?>
