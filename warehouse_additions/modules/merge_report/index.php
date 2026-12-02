@@ -253,8 +253,10 @@ $conflictStyleList = array_keys($conflictKeys);
             <tbody>
             <?php foreach ($rows as $row):
                 $sBadge      = $statusBadgeMap[$row['status']] ?? 'secondary';
-                $mColor      = $marketBadge[$row['export_destination']] ?? 'secondary';
+                $dispMarket  = $row['export_destination'] ?? ($row['market_type'] === 'local' ? 'LOCAL' : 'EXPORT');
+                $mColor      = $marketBadge[$dispMarket] ?? 'secondary';
                 $hasConflict = !empty($conflictKeys[$row['style_no']]);
+                $otherMarket = $row['market_type'] === 'local' ? 'EXPORT' : 'LOCAL';
             ?>
             <tr <?= $hasConflict ? 'class="table-warning"' : '' ?>>
                 <td class="fw-semibold"><?= h($row['style_no']) ?></td>
@@ -268,12 +270,10 @@ $conflictStyleList = array_keys($conflictKeys);
                 <td><span class="badge bg-<?= $sBadge ?>"><?= h($row['status']) ?></span></td>
                 <td class="text-end"><?= number_format((int)$row['po_qty']) ?></td>
                 <td style="white-space:nowrap">
-                    <span class="badge bg-<?= $mColor ?>">
-                        <?= h($row['export_destination']) ?>
-                    </span>
+                    <span class="badge bg-<?= $mColor ?>"><?= h($dispMarket) ?></span>
                     <?php if ($hasConflict): ?>
                     <i class="bi bi-exclamation-triangle-fill text-warning ms-1"
-                       title="This style also exists in a <?= $row['export_destination'] === 'LOCAL' ? 'EXPORT' : 'LOCAL' ?> PO — verify market before committing"></i>
+                       title="This style also exists in a <?= $otherMarket ?> PO — verify market before committing"></i>
                     <?php endif; ?>
                 </td>
                 <td class="text-end">
@@ -297,7 +297,7 @@ $conflictStyleList = array_keys($conflictKeys);
                         <select name="market" class="form-select form-select-sm" style="width:130px;" required>
                             <?php foreach ($validMarkets as $m): ?>
                             <option value="<?= $m ?>"
-                                <?= $m === $row['export_destination'] ? 'selected' : '' ?>>
+                                <?= $m === $dispMarket ? 'selected' : '' ?>>
                                 <?= $m ?>
                             </option>
                             <?php endforeach; ?>
