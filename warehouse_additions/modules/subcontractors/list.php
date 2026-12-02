@@ -135,14 +135,25 @@ if ($flash):
 
 <?php if ($totalPages > 1): ?>
 <nav class="mt-3">
-    <ul class="pagination pagination-sm justify-content-center">
-        <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+    <ul class="pagination pagination-sm justify-content-center flex-wrap">
+        <?php
+        $window = 5; $start = max(1, $page - $window); $end = min($totalPages, $page + $window);
+        $srchQs = $search !== '' ? '&search=' . urlencode($search) : '';
+        if ($start > 1): ?>
+        <li class="page-item"><a class="page-link" href="?page=1<?= $srchQs ?>">1</a></li>
+        <?php if ($start > 2): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; endif; ?>
+        <?php for ($p = $start; $p <= $end; $p++): ?>
         <li class="page-item <?= $p === $page ? 'active' : '' ?>">
-            <a class="page-link" href="?page=<?= $p ?><?= $search !== '' ? '&search=' . urlencode($search) : '' ?>">
-                <?= $p ?>
-            </a>
+            <a class="page-link" href="?page=<?= $p ?><?= $srchQs ?>"><?= $p ?></a>
         </li>
         <?php endfor; ?>
+        <?php if ($end < $totalPages): if ($end < $totalPages - 1): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; ?>
+        <li class="page-item"><a class="page-link" href="?page=<?= $totalPages ?><?= $srchQs ?>"><?= $totalPages ?></a></li>
+        <?php endif; ?>
+        <?php if ($page < $totalPages): ?>
+        <li class="page-item"><a class="page-link" href="?page=<?= $page + 1 ?><?= $srchQs ?>">Next »</a></li>
+        <li class="page-item"><a class="page-link" href="?page=<?= $totalPages ?><?= $srchQs ?>">Last ⟫</a></li>
+        <?php endif; ?>
     </ul>
 </nav>
 <?php endif; ?>

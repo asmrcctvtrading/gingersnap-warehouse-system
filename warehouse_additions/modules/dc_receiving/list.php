@@ -304,12 +304,25 @@ include __DIR__ . '/../../includes/header.php';
             Showing <?= number_format($offset + 1) ?>–<?= number_format(min($offset + $perPage, $totalRows)) ?> of <?= number_format($totalRows) ?>
         </span>
         <nav>
-            <ul class="pagination pagination-sm mb-0">
-                <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+            <?php $window = 5; $start = max(1, $page - $window); $end = min($totalPages, $page + $window); ?>
+            <ul class="pagination pagination-sm mb-0 flex-wrap">
+                <?php if ($start > 1): $qs = http_build_query(array_merge($_GET, ['page' => 1])); ?>
+                <li class="page-item"><a class="page-link" href="?<?= $qs ?>">1</a></li>
+                <?php if ($start > 2): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; endif; ?>
+                <?php for ($p = $start; $p <= $end; $p++): $qs = http_build_query(array_merge($_GET, ['page' => $p])); ?>
                 <li class="page-item <?= $p === $page ? 'active' : '' ?>">
-                    <a class="page-link" href="?<?= http_build_query(array_merge($_GET, ['page' => $p])) ?>"><?= $p ?></a>
+                    <a class="page-link" href="?<?= $qs ?>"><?= $p ?></a>
                 </li>
                 <?php endfor; ?>
+                <?php if ($end < $totalPages): if ($end < $totalPages - 1): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif;
+                    $qs = http_build_query(array_merge($_GET, ['page' => $totalPages])); ?>
+                <li class="page-item"><a class="page-link" href="?<?= $qs ?>"><?= $totalPages ?></a></li>
+                <?php endif; ?>
+                <?php if ($page < $totalPages): $qs = http_build_query(array_merge($_GET, ['page' => $page + 1])); ?>
+                <li class="page-item"><a class="page-link" href="?<?= $qs ?>">Next »</a></li>
+                <?php $qs = http_build_query(array_merge($_GET, ['page' => $totalPages])); ?>
+                <li class="page-item"><a class="page-link" href="?<?= $qs ?>">Last ⟫</a></li>
+                <?php endif; ?>
             </ul>
         </nav>
     </div>

@@ -205,13 +205,31 @@ $flash = getFlash();
 </div>
 
 <?php if ($totalPages > 1): ?>
-<nav class="mt-3"><ul class="pagination pagination-sm justify-content-center">
-    <?php for ($p = 1; $p <= $totalPages; $p++): ?>
-    <li class="page-item <?= $p === $page ? 'active' : '' ?>">
-        <a class="page-link" href="?page=<?= $p ?>&warehouse_type=<?= urlencode($filterType) ?>&status=<?= urlencode($filterStatus) ?>&date_from=<?= urlencode($filterFrom) ?>&date_to=<?= urlencode($filterTo) ?>&gp_code=<?= urlencode($filterGp) ?>"><?= $p ?></a>
-    </li>
-    <?php endfor; ?>
-</ul></nav>
+<nav class="mt-3">
+    <?php
+    $pQs = '&warehouse_type=' . urlencode($filterType) . '&status=' . urlencode($filterStatus)
+         . '&date_from=' . urlencode($filterFrom) . '&date_to=' . urlencode($filterTo)
+         . '&gp_code=' . urlencode($filterGp);
+    $window = 5; $start = max(1, $page - $window); $end = min($totalPages, $page + $window);
+    ?>
+    <ul class="pagination pagination-sm justify-content-center flex-wrap">
+        <?php if ($start > 1): ?>
+        <li class="page-item"><a class="page-link" href="?page=1<?= $pQs ?>">1</a></li>
+        <?php if ($start > 2): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; endif; ?>
+        <?php for ($p = $start; $p <= $end; $p++): ?>
+        <li class="page-item <?= $p === $page ? 'active' : '' ?>">
+            <a class="page-link" href="?page=<?= $p ?><?= $pQs ?>"><?= $p ?></a>
+        </li>
+        <?php endfor; ?>
+        <?php if ($end < $totalPages): if ($end < $totalPages - 1): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; ?>
+        <li class="page-item"><a class="page-link" href="?page=<?= $totalPages ?><?= $pQs ?>"><?= $totalPages ?></a></li>
+        <?php endif; ?>
+        <?php if ($page < $totalPages): ?>
+        <li class="page-item"><a class="page-link" href="?page=<?= $page + 1 ?><?= $pQs ?>">Next »</a></li>
+        <li class="page-item"><a class="page-link" href="?page=<?= $totalPages ?><?= $pQs ?>">Last ⟫</a></li>
+        <?php endif; ?>
+    </ul>
+</nav>
 <?php endif; ?>
 
 <?php include __DIR__ . '/../../includes/footer.php'; ?>
