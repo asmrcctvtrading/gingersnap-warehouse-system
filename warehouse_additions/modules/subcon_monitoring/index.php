@@ -162,21 +162,6 @@ include __DIR__ . '/../../includes/header.php';
     .subcon-cell { font-weight: bold; writing-mode: vertical-rl; transform: rotate(180deg); padding: 4px 1px !important; }
     .cleared { color: #cc0000; font-weight: bold; }
 }
-/* ── PDF export overrides (applied via JS before capture) ───── */
-.pdf-capture, .pdf-capture * { color: #000 !important; background: #fff !important; }
-.pdf-capture .monitor-table { font-size: 10pt !important; }
-.pdf-capture .monitor-table th,
-.pdf-capture .monitor-table td { border: 1px solid #000 !important; padding: 1px 2px !important; }
-.pdf-capture .grp-export th { color: #cc0000 !important; }
-.pdf-capture .grp-local  th { color: #cc0000 !important; }
-.pdf-capture .grp-buffer th { color: #cc0000 !important; }
-.pdf-capture .sewing-label  { color: #cc0000 !important; font-size: 8pt !important; }
-.pdf-capture .cleared       { color: #cc0000 !important; }
-.pdf-capture .form-header   { border: 1px solid #000 !important; font-size: 7.5pt !important; }
-.pdf-capture .form-title    { font-size: 9pt !important; }
-.pdf-capture .row-al td     { border-top: 2px solid #000 !important; font-weight: bold !important; }
-.pdf-capture .subcon-block  { margin-bottom: 4px !important; }
-.pdf-capture .col-rem       { display: none !important; }
 
 /* ── Screen styles ───────────────────────────────────────────── */
 @media screen {
@@ -206,9 +191,6 @@ include __DIR__ . '/../../includes/header.php';
         </button>
         <button class="btn btn-success btn-sm" id="btnXls" onclick="exportExcel()">
             <i class="bi bi-file-earmark-excel me-1"></i>Download Excel
-        </button>
-        <button class="btn btn-danger btn-sm" id="btnPdf" onclick="exportPdf()">
-            <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
         </button>
     </div>
     <?php endif; ?>
@@ -453,7 +435,6 @@ include __DIR__ . '/../../includes/header.php';
 <?php endif; ?>
 
 <?php if ($subconBlocks): ?>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 function exportExcel() {
@@ -611,47 +592,6 @@ function exportExcel() {
     btn.innerHTML = '<i class="bi bi-file-earmark-excel me-1"></i>Download Excel';
 }
 
-function exportPdf() {
-    const btn = document.getElementById('btnPdf');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating…';
-
-    const style = <?= json_encode(strtoupper($styleNo)) ?>;
-    const original = document.getElementById('monitorReport');
-
-    // Off-screen container — no width constraint so clone renders at natural width
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:0;margin:0;overflow:visible;';
-    document.body.appendChild(wrap);
-
-    const clone = original.cloneNode(true);
-    clone.classList.add('pdf-capture');
-    wrap.appendChild(clone);
-
-    // Allow one layout tick so browser computes natural widths
-    setTimeout(function() {
-        const captureW = clone.scrollWidth;
-
-        html2pdf().set({
-            margin:     [4, 3, 4, 3],
-            filename:   'subcon-monitoring-' + style + '.pdf',
-            image:      { type: 'jpeg', quality: 0.98 },
-            html2canvas:{
-                scale:       2,
-                useCORS:     true,
-                logging:     false,
-                windowWidth: captureW,
-                scrollX:     0,
-                scrollY:     0
-            },
-            jsPDF:      { unit: 'mm', format: 'a4', orientation: 'landscape' }
-        }).from(clone).save().then(function() {
-            document.body.removeChild(wrap);
-            btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-file-earmark-pdf me-1"></i>Download PDF';
-        });
-    }, 200);
-}
 </script>
 <?php endif; ?>
 
