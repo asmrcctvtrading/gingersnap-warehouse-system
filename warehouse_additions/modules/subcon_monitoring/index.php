@@ -162,6 +162,17 @@ include __DIR__ . '/../../includes/header.php';
     .subcon-cell { font-weight: bold; writing-mode: vertical-rl; transform: rotate(180deg); padding: 4px 1px !important; }
     .cleared { color: #cc0000; font-weight: bold; }
 }
+/* ── PDF export overrides (applied via JS before capture) ───── */
+.pdf-capture, .pdf-capture * { color: #000 !important; background: #fff !important; }
+.pdf-capture .monitor-table th, .pdf-capture .monitor-table td { border: 1px solid #000 !important; }
+.pdf-capture .grp-export th { color: #cc0000 !important; }
+.pdf-capture .grp-local  th { color: #cc0000 !important; }
+.pdf-capture .grp-buffer th { color: #cc0000 !important; }
+.pdf-capture .sewing-label  { color: #cc0000 !important; }
+.pdf-capture .cleared       { color: #cc0000 !important; }
+.pdf-capture .form-header   { border: 1px solid #000 !important; }
+.pdf-capture .row-al td     { border-top: 2px solid #000 !important; }
+
 /* ── Screen styles ───────────────────────────────────────────── */
 @media screen {
     .form-header { background: var(--surface-raised, #1e1e1e); border-radius: 6px; padding: 12px 16px; margin-bottom: 12px; }
@@ -184,9 +195,14 @@ include __DIR__ . '/../../includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-3 no-print">
     <h5 class="mb-0"><i class="bi bi-clipboard2-check me-1"></i>Subcon Delivery Monitoring</h5>
     <?php if ($subconBlocks): ?>
-    <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
-        <i class="bi bi-printer me-1"></i>Print / PDF
-    </button>
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Print
+        </button>
+        <button class="btn btn-danger btn-sm" id="btnPdf" onclick="exportPdf()">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+        </button>
+    </div>
     <?php endif; ?>
 </div>
 
@@ -221,7 +237,7 @@ include __DIR__ . '/../../includes/header.php';
 </div>
 <?php else: ?>
 
-<div class="monitor-wrap">
+<div class="monitor-wrap" id="monitorReport">
 
 <!-- ── Form header (matches physical form top section) ─────── -->
 <div class="form-header">
@@ -426,6 +442,34 @@ include __DIR__ . '/../../includes/header.php';
 <?php endforeach; ?>
 
 </div><!-- .monitor-wrap -->
+<?php endif; ?>
+
+<?php if ($subconBlocks): ?>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+function exportPdf() {
+    const btn = document.getElementById('btnPdf');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating…';
+
+    const el = document.getElementById('monitorReport');
+    const style = <?= json_encode(strtoupper($styleNo)) ?>;
+
+    el.classList.add('pdf-capture');
+
+    html2pdf().set({
+        margin:     [8, 6, 8, 6],
+        filename:   'subcon-monitoring-' + style + '.pdf',
+        image:      { type: 'jpeg', quality: 0.97 },
+        html2canvas:{ scale: 2, useCORS: true, logging: false },
+        jsPDF:      { unit: 'mm', format: 'a4', orientation: 'landscape' }
+    }).from(el).save().then(function() {
+        el.classList.remove('pdf-capture');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-file-earmark-pdf me-1"></i>Download PDF';
+    });
+}
+</script>
 <?php endif; ?>
 
 <?php include __DIR__ . '/../../includes/footer.php'; ?>
