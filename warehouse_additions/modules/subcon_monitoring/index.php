@@ -164,9 +164,9 @@ include __DIR__ . '/../../includes/header.php';
 }
 /* ── PDF export overrides (applied via JS before capture) ───── */
 .pdf-capture, .pdf-capture * { color: #000 !important; background: #fff !important; }
-.pdf-capture .monitor-table { font-size: 6pt !important; }
+.pdf-capture .monitor-table { font-size: 7.5pt !important; }
 .pdf-capture .monitor-table th,
-.pdf-capture .monitor-table td { border: 1px solid #000 !important; padding: 0 1px !important; min-width: 0 !important; }
+.pdf-capture .monitor-table td { border: 1px solid #000 !important; padding: 1px 2px !important; }
 .pdf-capture .grp-export th { color: #cc0000 !important; }
 .pdf-capture .grp-local  th { color: #cc0000 !important; }
 .pdf-capture .grp-buffer th { color: #cc0000 !important; }
