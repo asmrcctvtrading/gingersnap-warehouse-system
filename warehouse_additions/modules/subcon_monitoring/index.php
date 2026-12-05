@@ -164,9 +164,9 @@ include __DIR__ . '/../../includes/header.php';
 }
 /* ── PDF export overrides (applied via JS before capture) ───── */
 .pdf-capture, .pdf-capture * { color: #000 !important; background: #fff !important; }
-.pdf-capture .monitor-table { font-size: 6.5pt !important; }
+.pdf-capture .monitor-table { font-size: 6pt !important; }
 .pdf-capture .monitor-table th,
-.pdf-capture .monitor-table td { border: 1px solid #000 !important; padding: 1px 2px !important; }
+.pdf-capture .monitor-table td { border: 1px solid #000 !important; padding: 0 1px !important; min-width: 0 !important; }
 .pdf-capture .grp-export th { color: #cc0000 !important; }
 .pdf-capture .grp-local  th { color: #cc0000 !important; }
 .pdf-capture .grp-buffer th { color: #cc0000 !important; }
@@ -176,6 +176,7 @@ include __DIR__ . '/../../includes/header.php';
 .pdf-capture .form-title    { font-size: 9pt !important; }
 .pdf-capture .row-al td     { border-top: 2px solid #000 !important; font-weight: bold !important; }
 .pdf-capture .subcon-block  { margin-bottom: 4px !important; }
+.pdf-capture .col-rem       { display: none !important; }
 
 /* ── Screen styles ───────────────────────────────────────────── */
 @media screen {
@@ -332,19 +333,19 @@ include __DIR__ . '/../../includes/header.php';
         <th><?= h($g['code']) ?><br><span style="font-size:.65rem"><?= date('j-M', strtotime($g['date'])) ?></span></th>
         <?php endforeach; ?>
         <?php if (!$expGrns): ?><th>—</th><?php endif; ?>
-        <th>TOT<br>AL</th><th>BAL.</th><th style="min-width:60px">REMARKS</th>
+        <th>TOT<br>AL</th><th>BAL.</th><th class="col-rem" style="min-width:60px">REMARKS</th>
         <!-- LOCAL batch headers -->
         <?php foreach ($locGrns as $g): ?>
         <th><?= h($g['code']) ?><br><span style="font-size:.65rem"><?= date('j-M', strtotime($g['date'])) ?></span></th>
         <?php endforeach; ?>
         <?php if (!$locGrns): ?><th>—</th><?php endif; ?>
-        <th>TOT<br>AL</th><th>BAL.</th><th style="min-width:60px">REMARKS</th>
+        <th>TOT<br>AL</th><th>BAL.</th><th class="col-rem" style="min-width:60px">REMARKS</th>
         <!-- BUFFER batch headers -->
         <?php foreach ($bufGrns as $g): ?>
         <th><?= h($g['code']) ?><br><span style="font-size:.65rem"><?= date('j-M', strtotime($g['date'])) ?></span></th>
         <?php endforeach; ?>
         <?php if (!$bufGrns): ?><th>—</th><?php endif; ?>
-        <th>TOT<br>AL</th><th>BAL.</th><th style="min-width:60px">REMARKS</th>
+        <th>TOT<br>AL</th><th>BAL.</th><th class="col-rem" style="min-width:60px">REMARKS</th>
     </tr>
 </thead>
 <tbody>
@@ -368,21 +369,21 @@ include __DIR__ . '/../../includes/header.php';
     <?php endforeach; ?>
     <?php if (!$expGrns): ?><td></td><?php endif; ?>
     <td><?= $expRowTotal > 0 ? number_format($expRowTotal) : '' ?></td>
-    <td></td><td></td>
+    <td></td><td class="col-rem"></td>
     <!-- LOCAL batches -->
     <?php foreach ($locGrns as $g): $q = $matrix[$sz]['local'][$g['grn_id']] ?? 0; ?>
     <td><?= $q > 0 ? number_format($q) : '' ?></td>
     <?php endforeach; ?>
     <?php if (!$locGrns): ?><td></td><?php endif; ?>
     <td><?= $locRowTotal > 0 ? number_format($locRowTotal) : '' ?></td>
-    <td></td><td></td>
+    <td></td><td class="col-rem"></td>
     <!-- BUFFER batches -->
     <?php foreach ($bufGrns as $g): $q = $matrix[$sz]['buffer'][$g['grn_id']] ?? 0; ?>
     <td><?= $q > 0 ? number_format($q) : '' ?></td>
     <?php endforeach; ?>
     <?php if (!$bufGrns): ?><td></td><?php endif; ?>
     <td><?= $bufRowTotal > 0 ? number_format($bufRowTotal) : '' ?></td>
-    <td></td><td></td>
+    <td></td><td class="col-rem"></td>
     <!-- GRAND -->
     <td><?= $grandRow > 0 ? number_format($grandRow) : '' ?></td>
     <td></td>
@@ -404,7 +405,7 @@ include __DIR__ . '/../../includes/header.php';
     <?php if (!$expGrns): ?><td></td><?php endif; ?>
     <td><?= $alExpTotal > 0 ? number_format($alExpTotal) : '' ?></td>
     <td><?= $alExpBal !== 0 ? number_format($alExpBal) : '0' ?></td>
-    <td class="cleared"><?= $alExpBal === 0 && $alExpTotal > 0 ? 'CLEARED' : ($alExpTotal === 0 ? '' : ($alExpBal < 0 ? 'EXCESS '.number_format(abs($alExpBal)) : number_format($alExpBal).' LACKING')) ?></td>
+    <td class="cleared col-rem"><?= $alExpBal === 0 && $alExpTotal > 0 ? 'CLEARED' : ($alExpTotal === 0 ? '' : ($alExpBal < 0 ? 'EXCESS '.number_format(abs($alExpBal)) : number_format($alExpBal).' LACKING')) ?></td>
     <!-- LOCAL batch totals -->
     <?php foreach ($locGrns as $g): $q = $alLocBatch[$g['grn_id']] ?? 0; ?>
     <td><?= $q > 0 ? number_format($q) : '' ?></td>
@@ -412,7 +413,7 @@ include __DIR__ . '/../../includes/header.php';
     <?php if (!$locGrns): ?><td></td><?php endif; ?>
     <td><?= $alLocTotal > 0 ? number_format($alLocTotal) : '' ?></td>
     <td><?= $alLocBal !== 0 ? number_format($alLocBal) : '0' ?></td>
-    <td class="cleared"><?= $alLocBal === 0 && $alLocTotal > 0 ? 'CLEARED' : ($alLocTotal === 0 ? '' : ($alLocBal < 0 ? 'EXCESS '.number_format(abs($alLocBal)) : number_format($alLocBal).' LACKING')) ?></td>
+    <td class="cleared col-rem"><?= $alLocBal === 0 && $alLocTotal > 0 ? 'CLEARED' : ($alLocTotal === 0 ? '' : ($alLocBal < 0 ? 'EXCESS '.number_format(abs($alLocBal)) : number_format($alLocBal).' LACKING')) ?></td>
     <!-- BUFFER batch totals -->
     <?php foreach ($bufGrns as $g): $q = $alBufBatch[$g['grn_id']] ?? 0; ?>
     <td><?= $q > 0 ? number_format($q) : '' ?></td>
@@ -420,7 +421,7 @@ include __DIR__ . '/../../includes/header.php';
     <?php if (!$bufGrns): ?><td></td><?php endif; ?>
     <td><?= $alBufTotal > 0 ? number_format($alBufTotal) : '' ?></td>
     <td><?= $alBufBal !== 0 ? number_format($alBufBal) : '0' ?></td>
-    <td class="cleared"><?= $alBufBal === 0 && $alBufTotal > 0 ? 'CLEARED' : ($alBufTotal === 0 ? '' : ($alBufBal < 0 ? 'EXCESS '.number_format(abs($alBufBal)) : number_format($alBufBal).' LACKING')) ?></td>
+    <td class="cleared col-rem"><?= $alBufBal === 0 && $alBufTotal > 0 ? 'CLEARED' : ($alBufTotal === 0 ? '' : ($alBufBal < 0 ? 'EXCESS '.number_format(abs($alBufBal)) : number_format($alBufBal).' LACKING')) ?></td>
     <!-- GRAND -->
     <td><?= number_format($alGrand) ?></td>
     <td class="<?= $alBal < 0 ? 'text-danger' : ($alBal === 0 && $alGrand > 0 ? 'cleared' : '') ?>"><?= number_format($alBal) ?></td>
@@ -465,7 +466,7 @@ function exportPdf() {
     const fullWidth = el.scrollWidth;
 
     html2pdf().set({
-        margin:     [6, 5, 6, 5],
+        margin:     [4, 3, 4, 3],
         filename:   'subcon-monitoring-' + style + '.pdf',
         image:      { type: 'jpeg', quality: 0.98 },
         html2canvas:{
