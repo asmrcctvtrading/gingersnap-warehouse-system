@@ -164,7 +164,7 @@ include __DIR__ . '/../../includes/header.php';
 }
 /* ── PDF export overrides (applied via JS before capture) ───── */
 .pdf-capture, .pdf-capture * { color: #000 !important; background: #fff !important; }
-.pdf-capture .monitor-table { font-size: 7.5pt !important; }
+.pdf-capture .monitor-table { font-size: 10pt !important; }
 .pdf-capture .monitor-table th,
 .pdf-capture .monitor-table td { border: 1px solid #000 !important; padding: 1px 2px !important; }
 .pdf-capture .grp-export th { color: #cc0000 !important; }
@@ -203,6 +203,9 @@ include __DIR__ . '/../../includes/header.php';
     <div class="d-flex gap-2">
         <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
             <i class="bi bi-printer me-1"></i>Print
+        </button>
+        <button class="btn btn-success btn-sm" id="btnXls" onclick="exportExcel()">
+            <i class="bi bi-file-earmark-excel me-1"></i>Download Excel
         </button>
         <button class="btn btn-danger btn-sm" id="btnPdf" onclick="exportPdf()">
             <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
@@ -451,7 +454,163 @@ include __DIR__ . '/../../includes/header.php';
 
 <?php if ($subconBlocks): ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
+function exportExcel() {
+    const btn = document.getElementById('btnXls');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating…';
+
+    const styleNo    = <?= json_encode(strtoupper($styleNo)) ?>;
+    const collName   = <?= json_encode($collName) ?>;
+    const posByMkt   = <?= json_encode($posByMarket) ?>;
+    const blocks     = <?= json_encode($subconBlocks) ?>;
+
+    const rows = [], merges = [];
+    let R = 0;
+    function addMerge(r1,c1,r2,c2){ merges.push({s:{r:r1,c:c1},e:{r:r2,c:c2}}); }
+    function fmtDate(d){ if(!d) return ''; const dt=new Date(d); return dt.getDate()+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dt.getMonth()]; }
+    function num(v){ return v || ''; }
+
+    // ── Info header ──────────────────────────────────────────────
+    rows.push(['STYLE #:', styleNo, '', '', 'SUBCON DELIVERY MONITORING GUIDE']); R++;
+    rows.push(['CATEGORY:', '', '', '', 'PO # '+[...posByMkt.export,...posByMkt.local].join(', ')]); R++;
+    rows.push(['COLLECTION:', collName, '', '', 'EXPORT '+posByMkt.export.join(', ')]); R++;
+    rows.push(['', '', '', '', 'LOCAL '+posByMkt.local.join(', ')]); R++;
+    rows.push(['', '', '', '', 'BUFFER '+posByMkt.buffer.join(', ')]); R++;
+    rows.push(['SEWING DELIVERIES']); R++;
+
+    // ── Per subcon block ─────────────────────────────────────────
+    blocks.forEach(block => {
+        const expGrns = Object.values(block.grns.export || {});
+        const locGrns = Object.values(block.grns.local  || {});
+        const bufGrns = Object.values(block.grns.buffer || {});
+        const nExp = Math.max(1, expGrns.length);
+        const nLoc = Math.max(1, locGrns.length);
+        const nBuf = Math.max(1, bufGrns.length);
+        const sizes  = block.sizes;
+        const matrix = block.matrix;
+        const cut    = block.cut;
+        const cutTot = cut.export + cut.local + cut.buffer;
+
+        // Column indices
+        const C_SC  = 0, C_SZ = 1;
+        const C_CE  = 2, C_CL = 3, C_CB = 4, C_CT = 5; // CUT QTY cols
+        const C_EXP = 6;                                  // EXPORT GRN cols start
+        const C_ETT = C_EXP + nExp;
+        const C_EBL = C_ETT + 1;
+        const C_ERM = C_EBL + 1;
+        const C_LOC = C_ERM + 1;                          // LOCAL GRN cols start
+        const C_LTT = C_LOC + nLoc;
+        const C_LBL = C_LTT + 1;
+        const C_LRM = C_LBL + 1;
+        const C_BUF = C_LRM + 1;                          // BUFFER GRN cols start
+        const C_BTT = C_BUF + nBuf;
+        const C_BBL = C_BTT + 1;
+        const C_BRM = C_BBL + 1;
+        const C_GR  = C_BRM + 1;
+        const C_TB  = C_GR  + 1;
+        const TOTAL = C_TB + 1;
+
+        // ── Header row 1 ─────────────────────────────────────────
+        const hdr1Row = R;
+        const h1 = Array(TOTAL).fill('');
+        h1[C_SC]='Name of\nSubcon'; h1[C_SZ]='SIZE';
+        h1[C_CE]='CUT QTY';
+        h1[C_EXP]='EXPORT'; h1[C_LOC]='LOCAL'; h1[C_BUF]='BUFFER';
+        h1[C_GR]='GRAND\nTOTAL'; h1[C_TB]='TOTAL\nBAL';
+        rows.push(h1); R++;
+
+        addMerge(hdr1Row, C_SC,  hdr1Row+1, C_SC);       // Subcon rowspan=2
+        addMerge(hdr1Row, C_SZ,  hdr1Row+1, C_SZ);       // SIZE rowspan=2
+        addMerge(hdr1Row, C_CE,  hdr1Row,   C_CT);       // CUT QTY colspan=4
+        addMerge(hdr1Row, C_EXP, hdr1Row,   C_ERM);      // EXPORT colspan=nExp+3
+        addMerge(hdr1Row, C_LOC, hdr1Row,   C_LRM);      // LOCAL colspan=nLoc+3
+        addMerge(hdr1Row, C_BUF, hdr1Row,   C_BRM);      // BUFFER colspan=nBuf+3
+        addMerge(hdr1Row, C_GR,  hdr1Row+1, C_GR);       // GRAND TOTAL rowspan=2
+        addMerge(hdr1Row, C_TB,  hdr1Row+1, C_TB);       // TOTAL BAL rowspan=2
+
+        // ── Header row 2 ─────────────────────────────────────────
+        const h2 = Array(TOTAL).fill('');
+        h2[C_CE]='EXP\nORT'; h2[C_CL]='LOC\nAL'; h2[C_CB]='BUF\nFER'; h2[C_CT]='TOT\nAL';
+        if (expGrns.length) expGrns.forEach((g,i)=>{ h2[C_EXP+i]=g.code+'\n'+fmtDate(g.date); });
+        else h2[C_EXP]='—';
+        h2[C_ETT]='TOT\nAL'; h2[C_EBL]='BAL.'; h2[C_ERM]='REMARKS';
+        if (locGrns.length) locGrns.forEach((g,i)=>{ h2[C_LOC+i]=g.code+'\n'+fmtDate(g.date); });
+        else h2[C_LOC]='—';
+        h2[C_LTT]='TOT\nAL'; h2[C_LBL]='BAL.'; h2[C_LRM]='REMARKS';
+        if (bufGrns.length) bufGrns.forEach((g,i)=>{ h2[C_BUF+i]=g.code+'\n'+fmtDate(g.date); });
+        else h2[C_BUF]='—';
+        h2[C_BTT]='TOT\nAL'; h2[C_BBL]='BAL.'; h2[C_BRM]='REMARKS';
+        rows.push(h2); R++;
+
+        // ── Compute AL totals ─────────────────────────────────────
+        const alEB={}, alLB={}, alBB={};
+        let alET=0, alLT=0, alBT=0;
+        sizes.forEach(sz => {
+            expGrns.forEach(g=>{ const q=+(matrix[sz]?.export?.[g.grn_id]??0); alEB[g.grn_id]=(alEB[g.grn_id]||0)+q; alET+=q; });
+            locGrns.forEach(g=>{ const q=+(matrix[sz]?.local?.[g.grn_id]??0);  alLB[g.grn_id]=(alLB[g.grn_id]||0)+q; alLT+=q; });
+            bufGrns.forEach(g=>{ const q=+(matrix[sz]?.buffer?.[g.grn_id]??0); alBB[g.grn_id]=(alBB[g.grn_id]||0)+q; alBT+=q; });
+        });
+        const alEBal=cut.export-alET, alLBal=cut.local-alLT, alBBal=cut.buffer-alBT;
+        const alGrand=alET+alLT+alBT, alBal=cutTot-alGrand;
+        function status(bal,tot){ return bal===0&&tot>0?'CLEARED':tot===0?'':(bal<0?'EXCESS '+Math.abs(bal):bal+' LACKING'); }
+
+        // ── Size data rows ────────────────────────────────────────
+        const szRowStart = R;
+        sizes.forEach((sz, i) => {
+            const r = Array(TOTAL).fill('');
+            if (i===0) r[C_SC] = block.name;
+            r[C_SZ]=sz; r[C_CE]='—'; r[C_CL]='—'; r[C_CB]='—'; r[C_CT]='—';
+            let eT=0,lT=0,bT=0;
+            expGrns.forEach((g,gi)=>{ const q=+(matrix[sz]?.export?.[g.grn_id]??0); r[C_EXP+gi]=num(q); eT+=q; });
+            if(!expGrns.length) r[C_EXP]='';
+            r[C_ETT]=num(eT); r[C_EBL]=''; r[C_ERM]='';
+            locGrns.forEach((g,gi)=>{ const q=+(matrix[sz]?.local?.[g.grn_id]??0);  r[C_LOC+gi]=num(q); lT+=q; });
+            if(!locGrns.length) r[C_LOC]='';
+            r[C_LTT]=num(lT); r[C_LBL]=''; r[C_LRM]='';
+            bufGrns.forEach((g,gi)=>{ const q=+(matrix[sz]?.buffer?.[g.grn_id]??0); r[C_BUF+gi]=num(q); bT+=q; });
+            if(!bufGrns.length) r[C_BUF]='';
+            r[C_BTT]=num(bT); r[C_BBL]=''; r[C_BRM]='';
+            r[C_GR]=num(eT+lT+bT); r[C_TB]='';
+            rows.push(r); R++;
+        });
+        // Merge subcon name across all size + AL rows
+        addMerge(szRowStart, C_SC, szRowStart+sizes.length, C_SC);
+
+        // ── AL totals row ─────────────────────────────────────────
+        const al = Array(TOTAL).fill('');
+        al[C_SZ]='AL';
+        al[C_CE]=num(cut.export); al[C_CL]=num(cut.local); al[C_CB]=num(cut.buffer); al[C_CT]=num(cutTot);
+        expGrns.forEach((g,gi)=>{ al[C_EXP+gi]=num(alEB[g.grn_id]||0); });
+        if(!expGrns.length) al[C_EXP]='';
+        al[C_ETT]=num(alET); al[C_EBL]=alEBal; al[C_ERM]=status(alEBal,alET);
+        locGrns.forEach((g,gi)=>{ al[C_LOC+gi]=num(alLB[g.grn_id]||0); });
+        if(!locGrns.length) al[C_LOC]='';
+        al[C_LTT]=num(alLT); al[C_LBL]=alLBal; al[C_LRM]=status(alLBal,alLT);
+        bufGrns.forEach((g,gi)=>{ al[C_BUF+gi]=num(alBB[g.grn_id]||0); });
+        if(!bufGrns.length) al[C_BUF]='';
+        al[C_BTT]=num(alBT); al[C_BBL]=alBBal; al[C_BRM]=status(alBBal,alBT);
+        al[C_GR]=alGrand; al[C_TB]=alBal;
+        rows.push(al); R++;
+
+        rows.push(Array(TOTAL).fill('')); R++; // blank separator
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!merges'] = merges;
+    const colW = Array(40).fill({wch:9});
+    colW[0]={wch:16}; colW[1]={wch:5};
+    ws['!cols'] = colW;
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Subcon Monitoring');
+    XLSX.writeFile(wb, 'subcon-monitoring-'+styleNo+'.xlsx');
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-file-earmark-excel me-1"></i>Download Excel';
+}
+
 function exportPdf() {
     const btn = document.getElementById('btnPdf');
     btn.disabled = true;
@@ -462,8 +621,9 @@ function exportPdf() {
 
     el.classList.add('pdf-capture');
 
-    // Capture full scroll width so wide tables aren't clipped
-    const fullWidth = el.scrollWidth;
+    // A4 landscape usable width at 96dpi (297mm - 8mm margins) ≈ 1094px
+    // Set windowWidth to this so the 100%-width table fills the full page
+    const A4_LANDSCAPE_PX = 1094;
 
     html2pdf().set({
         margin:     [4, 3, 4, 3],
@@ -473,7 +633,7 @@ function exportPdf() {
             scale:       2,
             useCORS:     true,
             logging:     false,
-            windowWidth: fullWidth,
+            windowWidth: A4_LANDSCAPE_PX,
             scrollX:     0,
             scrollY:     -window.scrollY
         },
