@@ -164,14 +164,18 @@ include __DIR__ . '/../../includes/header.php';
 }
 /* ── PDF export overrides (applied via JS before capture) ───── */
 .pdf-capture, .pdf-capture * { color: #000 !important; background: #fff !important; }
-.pdf-capture .monitor-table th, .pdf-capture .monitor-table td { border: 1px solid #000 !important; }
+.pdf-capture .monitor-table { font-size: 6.5pt !important; }
+.pdf-capture .monitor-table th,
+.pdf-capture .monitor-table td { border: 1px solid #000 !important; padding: 1px 2px !important; }
 .pdf-capture .grp-export th { color: #cc0000 !important; }
 .pdf-capture .grp-local  th { color: #cc0000 !important; }
 .pdf-capture .grp-buffer th { color: #cc0000 !important; }
-.pdf-capture .sewing-label  { color: #cc0000 !important; }
+.pdf-capture .sewing-label  { color: #cc0000 !important; font-size: 8pt !important; }
 .pdf-capture .cleared       { color: #cc0000 !important; }
-.pdf-capture .form-header   { border: 1px solid #000 !important; }
-.pdf-capture .row-al td     { border-top: 2px solid #000 !important; }
+.pdf-capture .form-header   { border: 1px solid #000 !important; font-size: 7.5pt !important; }
+.pdf-capture .form-title    { font-size: 9pt !important; }
+.pdf-capture .row-al td     { border-top: 2px solid #000 !important; font-weight: bold !important; }
+.pdf-capture .subcon-block  { margin-bottom: 4px !important; }
 
 /* ── Screen styles ───────────────────────────────────────────── */
 @media screen {
@@ -457,11 +461,21 @@ function exportPdf() {
 
     el.classList.add('pdf-capture');
 
+    // Capture full scroll width so wide tables aren't clipped
+    const fullWidth = el.scrollWidth;
+
     html2pdf().set({
-        margin:     [8, 6, 8, 6],
+        margin:     [6, 5, 6, 5],
         filename:   'subcon-monitoring-' + style + '.pdf',
-        image:      { type: 'jpeg', quality: 0.97 },
-        html2canvas:{ scale: 2, useCORS: true, logging: false },
+        image:      { type: 'jpeg', quality: 0.98 },
+        html2canvas:{
+            scale:       2,
+            useCORS:     true,
+            logging:     false,
+            windowWidth: fullWidth,
+            scrollX:     0,
+            scrollY:     -window.scrollY
+        },
         jsPDF:      { unit: 'mm', format: 'a4', orientation: 'landscape' }
     }).from(el).save().then(function() {
         el.classList.remove('pdf-capture');
