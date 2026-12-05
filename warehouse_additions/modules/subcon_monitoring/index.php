@@ -619,35 +619,38 @@ function exportPdf() {
     const style = <?= json_encode(strtoupper($styleNo)) ?>;
     const original = document.getElementById('monitorReport');
 
-    // Clone into a fixed off-screen div so the table fills exactly A4 landscape width
-    const A4W = 1086; // A4 landscape (297mm) minus 3+3mm margins at 96dpi
+    // Off-screen container — no width constraint so clone renders at natural width
     const wrap = document.createElement('div');
-    wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:'+A4W+'px;background:#fff;padding:0;margin:0;overflow:visible;';
+    wrap.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;padding:0;margin:0;overflow:visible;';
     document.body.appendChild(wrap);
 
     const clone = original.cloneNode(true);
     clone.classList.add('pdf-capture');
-    clone.style.width = A4W + 'px';
     wrap.appendChild(clone);
 
-    html2pdf().set({
-        margin:     [4, 3, 4, 3],
-        filename:   'subcon-monitoring-' + style + '.pdf',
-        image:      { type: 'jpeg', quality: 0.98 },
-        html2canvas:{
-            scale:       2,
-            useCORS:     true,
-            logging:     false,
-            windowWidth: A4W,
-            scrollX:     0,
-            scrollY:     0
-        },
-        jsPDF:      { unit: 'mm', format: 'a4', orientation: 'landscape' }
-    }).from(clone).save().then(function() {
-        document.body.removeChild(wrap);
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-file-earmark-pdf me-1"></i>Download PDF';
-    });
+    // Allow one layout tick so browser computes natural widths
+    setTimeout(function() {
+        const captureW = clone.scrollWidth;
+
+        html2pdf().set({
+            margin:     [4, 3, 4, 3],
+            filename:   'subcon-monitoring-' + style + '.pdf',
+            image:      { type: 'jpeg', quality: 0.98 },
+            html2canvas:{
+                scale:       2,
+                useCORS:     true,
+                logging:     false,
+                windowWidth: captureW,
+                scrollX:     0,
+                scrollY:     0
+            },
+            jsPDF:      { unit: 'mm', format: 'a4', orientation: 'landscape' }
+        }).from(clone).save().then(function() {
+            document.body.removeChild(wrap);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-file-earmark-pdf me-1"></i>Download PDF';
+        });
+    }, 200);
 }
 </script>
 <?php endif; ?>
