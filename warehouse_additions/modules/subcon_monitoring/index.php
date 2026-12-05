@@ -616,14 +616,19 @@ function exportPdf() {
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating…';
 
-    const el = document.getElementById('monitorReport');
     const style = <?= json_encode(strtoupper($styleNo)) ?>;
+    const original = document.getElementById('monitorReport');
 
-    el.classList.add('pdf-capture');
+    // Clone into a fixed off-screen div so the table fills exactly A4 landscape width
+    const A4W = 1086; // A4 landscape (297mm) minus 3+3mm margins at 96dpi
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:'+A4W+'px;background:#fff;padding:0;margin:0;overflow:visible;';
+    document.body.appendChild(wrap);
 
-    // A4 landscape usable width at 96dpi (297mm - 8mm margins) ≈ 1094px
-    // Set windowWidth to this so the 100%-width table fills the full page
-    const A4_LANDSCAPE_PX = 1094;
+    const clone = original.cloneNode(true);
+    clone.classList.add('pdf-capture');
+    clone.style.width = A4W + 'px';
+    wrap.appendChild(clone);
 
     html2pdf().set({
         margin:     [4, 3, 4, 3],
@@ -633,13 +638,13 @@ function exportPdf() {
             scale:       2,
             useCORS:     true,
             logging:     false,
-            windowWidth: A4_LANDSCAPE_PX,
+            windowWidth: A4W,
             scrollX:     0,
-            scrollY:     -window.scrollY
+            scrollY:     0
         },
         jsPDF:      { unit: 'mm', format: 'a4', orientation: 'landscape' }
-    }).from(el).save().then(function() {
-        el.classList.remove('pdf-capture');
+    }).from(clone).save().then(function() {
+        document.body.removeChild(wrap);
         btn.disabled = false;
         btn.innerHTML = '<i class="bi bi-file-earmark-pdf me-1"></i>Download PDF';
     });
